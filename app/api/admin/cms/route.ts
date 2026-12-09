@@ -1,0 +1,7 @@
+import { NextRequest,NextResponse } from 'next/server';
+import { requireRole } from '@/lib/auth';
+import { getDb,audit } from '@/lib/db';
+import { z } from 'zod';
+export async function GET(){const u=await requireRole(['admin','super_admin']);if(!u)return NextResponse.json({error:'Akses ditolak.'},{status:403});return NextResponse.json({pages:getDb().prepare(`SELECT * FROM cms_pages ORDER BY page_key`).all(),settings:getDb().prepare(`SELECT setting_key,CASE WHEN is_sensitive=1 THEN '' ELSE setting_value END setting_value,is_sensitive FROM system_settings`).all()});}
+const schema=z.object({pageKey:z.string().min(2),titleId:z.string().min(2),titleEn:z.string().optional(),bodyId:z.string().optional(),bodyEn:z.string().optional()});
+export async function POST(req:NextRequest){const u=await requireRole(['admin','super_admin']);if(!u)return NextResponse.json({error:'Akses ditolak.'},{status:403});try{const d=schema.parse(await req.json());const db=getDb();db.prepare(`INSERT INTO cms_pages (id,page_key,title_id,title_en,body_id,body_en,updated_by) VALUES (?,?,?,?,?,?,?) ON CONFLICT(page_key) DO UPDATE SET title_id=excluded.title_id,title_en=excluded.title_en,body_id=excluded.body_id,body_en=excluded.body_en,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP`).run(crypto.randomUUID(),d.pageKey,d.titleId,d.titleEn||'',d.bodyId||'',d.bodyEn||'',u.id);audit(u.id,'cms.page_saved','cms_page',d.pageKey);return NextResponse.json({ok:true});}catch(e:any){return NextResponse.json({error:e?.issues?.[0]?.message||'Gagal menyimpan halaman.'},{status:400});}}

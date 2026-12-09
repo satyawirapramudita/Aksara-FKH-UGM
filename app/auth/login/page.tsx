@@ -1,0 +1,2 @@
+import LoginForm from '@/components/login-form';import Link from 'next/link';import { ArrowLeft } from 'lucide-react';
+export default function Login(){return <main className="min-h-screen bg-ivory py-8"><div className="container"><Link href="/id" className="inline-flex items-center gap-2 text-sm font-bold text-forest-700"><ArrowLeft size={16}/> Kembali ke website</Link><LoginForm/><p className="text-center text-xs text-muted mt-4">Aksara Peduli • FKH UGM</p></div></main>}
