@@ -1,8 +1,263 @@
-'use client';import { useEffect,useState,FormEvent } from 'react';import { Save,RefreshCw,ShieldAlert,LockKeyhole } from 'lucide-react';
-export default function AdminCmsClient({isSuperAdmin}:{isSuperAdmin:boolean}){const [pageKey,setPageKey]=useState('about-program');const [titleId,setTitleId]=useState('');const [titleEn,setTitleEn]=useState('');const [bodyId,setBodyId]=useState('');const [bodyEn,setBodyEn]=useState('');const [status,setStatus]=useState('');const [settings,setSettings]=useState<any>(null);const [pages,setPages]=useState<any[]>([]);const [busy,setBusy]=useState(false);const [whatsapp,setWhatsapp]=useState('');const [professor,setProfessor]=useState('');const [tali,setTali]=useState(false);const [estrus,setEstrus]=useState(false);const [reference,setReference]=useState('');const [taliShopee,setTaliShopee]=useState('');const [taliTokopedia,setTaliTokopedia]=useState('');const [estrusLeadTimeDays,setEstrusLeadTimeDays]=useState('');
-async function load(){const r=await fetch('/api/admin/cms');const j=await r.json();setSettings(j.settings||[]);const loaded=j.pages||[];setPages(loaded);const current=loaded.find((x:any)=>x.page_key===pageKey);if(current){setTitleId(current.title_id||'');setTitleEn(current.title_en||'');setBodyId(current.body_id||'');setBodyEn(current.body_en||'');}const s=await fetch('/api/admin/settings');const js=await s.json();if(s.ok){setWhatsapp(js.publicContactWhatsapp);setProfessor(js.professorWhatsapp);setTali(js.commercialTali);setEstrus(js.commercialEstrus);setReference(js.approvalReference||'');setTaliShopee(js.taliShopeeUrl||'');setTaliTokopedia(js.taliTokopediaUrl||'');setEstrusLeadTimeDays(js.estrusLeadTimeDays?String(js.estrusLeadTimeDays):'');}}useEffect(()=>{load()},[]);useEffect(()=>{const current=pages.find((x:any)=>x.page_key===pageKey);setTitleId(current?.title_id||'');setTitleEn(current?.title_en||'');setBodyId(current?.body_id||'');setBodyEn(current?.body_en||'');},[pageKey,pages]);
-async function save(e:FormEvent){e.preventDefault();setBusy(true);setStatus('');const r=await fetch('/api/admin/cms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pageKey,titleId,titleEn,bodyId,bodyEn})});const j=await r.json();setStatus(r.ok?'Halaman berhasil disimpan.':j.error);if(r.ok)await load();setBusy(false);}
-async function saveSettings(){setBusy(true);setStatus('');const r=await fetch('/api/admin/settings',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({publicContactWhatsapp:whatsapp,professorWhatsapp:professor,commercialTali:tali,commercialEstrus:estrus,approvalReference:reference,taliShopeeUrl:taliShopee,taliTokopediaUrl:taliTokopedia,estrusLeadTimeDays:estrusLeadTimeDays?Number(estrusLeadTimeDays):null})});const j=await r.json();setStatus(r.ok?'Pengaturan berhasil disimpan.':j.error);setBusy(false);}
-return <div className="space-y-7">{status&&<div className="notice">{status}</div>}<section className="card p-6"><div className="eyebrow">CONTENT MANAGEMENT</div><h2 className="h3 text-forest-900 mt-2">Editor halaman publik</h2><p className="text-sm text-muted mt-2">Konten yang dimasukkan di sini tersimpan di CMS. Key Tentang Program, Profil Mitra, Riset & Inovasi, dan Kontak Resmi sudah terhubung ke halaman publik.</p><form className="space-y-4 mt-5" onSubmit={save}><div className="field"><label className="label">Page key</label><select className="input" value={pageKey} onChange={e=>setPageKey(e.target.value)}><option value="about-program">Tentang program</option><option value="sedyo-makmur">Profil Sedyo Makmur</option><option value="sedyo-manunggal">Profil Sedyo Manunggal</option><option value="banyurejo">Profil Kalurahan Banyurejo</option><option value="research">Riset & inovasi</option><option value="contact">Kontak resmi</option></select></div><div className="grid md:grid-cols-2 gap-4"><div className="field"><label className="label">Judul Indonesia</label><input className="input" value={titleId} onChange={e=>setTitleId(e.target.value)} required/></div><div className="field"><label className="label">English title</label><input className="input" value={titleEn} onChange={e=>setTitleEn(e.target.value)}/></div></div><div className="grid md:grid-cols-2 gap-4"><div className="field"><label className="label">Isi Indonesia</label><textarea className="input min-h-36" value={bodyId} onChange={e=>setBodyId(e.target.value)}/></div><div className="field"><label className="label">English body</label><textarea className="input min-h-36" value={bodyEn} onChange={e=>setBodyEn(e.target.value)}/></div></div><button className="btn btn-primary" disabled={busy}><Save size={15}/> Simpan Konten</button></form></section>
-<section className="card p-6"><div className="flex items-center gap-2"><LockKeyhole className="text-forest-700"/><div><div className="eyebrow">GLOBAL CONTACTS & PATENT CONTROL</div><h2 className="h3 text-forest-900">Kontak dan status komersialisasi</h2></div></div><p className="text-sm text-muted mt-2">Nomor kontak hanya diselesaikan melalui route server. Aktivasi komersial membutuhkan referensi persetujuan tertulis dan hanya dapat dilakukan super-admin.</p><div className="grid md:grid-cols-2 gap-4 mt-5"><div className="field"><label className="label">WhatsApp kontak kelompok (format +62)</label><input className="input" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} placeholder="+628..."/></div><div className="field"><label className="label">WhatsApp penanggung jawab pre-order (format +62)</label><input className="input" value={professor} onChange={e=>setProfessor(e.target.value)} placeholder="+628..."/></div></div><div className="field mt-4"><label className="label">Referensi persetujuan komersialisasi tertulis</label><textarea className="input" value={reference} onChange={e=>setReference(e.target.value)} placeholder="Nomor surat / dokumen persetujuan / keterangan otorisasi"/></div><div className="grid md:grid-cols-2 gap-4 mt-4"><div className="field"><label className="label">Estimasi waktu produksi alat deteksi (hari)</label><input className="input" type="number" min="1" max="180" value={estrusLeadTimeDays} onChange={e=>setEstrusLeadTimeDays(e.target.value)} placeholder="Contoh: 14"/></div><div className="field"><label className="label">Tautan Shopee Tali Medis (HTTPS)</label><input className="input" value={taliShopee} onChange={e=>setTaliShopee(e.target.value)} placeholder="https://shopee.co.id/..."/></div><div className="field"><label className="label">Tautan Tokopedia Tali Medis (HTTPS)</label><input className="input" value={taliTokopedia} onChange={e=>setTaliTokopedia(e.target.value)} placeholder="https://tokopedia.com/..."/></div></div><div className="grid md:grid-cols-2 gap-4 mt-5"><label className="surface p-4 flex gap-3 items-start"><input type="checkbox" checked={tali} disabled={!isSuperAdmin} onChange={e=>setTali(e.target.checked)} className="mt-1"/><span><b className="text-sm">Aktifkan komersialisasi Tali Medis</b><span className="block text-xs text-muted mt-1">Hanya setelah izin pemegang KI, produsen, stok, dan kanal jual tervalidasi.</span></span></label><label className="surface p-4 flex gap-3 items-start"><input type="checkbox" checked={estrus} disabled={!isSuperAdmin} onChange={e=>setEstrus(e.target.checked)} className="mt-1"/><span><b className="text-sm">Aktifkan pre-order alat deteksi estrus & IB</b><span className="block text-xs text-muted mt-1">Wajib ada lead time, operator/support, dan kontak resmi.</span></span></label></div>{!isSuperAdmin&&<div className="notice mt-4">Hanya akun super-admin dapat mengubah status komersialisasi dan kontak sensitif.</div>}<button className="btn btn-primary mt-5" disabled={busy||!isSuperAdmin} onClick={saveSettings}><Save size={15}/> Simpan Pengaturan</button></section>
-</div>}
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Save, LockKeyhole, Eye, EyeOff, Code2 } from 'lucide-react';
+
+type CmsVisibilityItem = {
+  page_key: string;
+  title_id: string;
+  is_visible: number;
+  updated_at?: string;
+};
+
+/**
+ * Super Admin CMS & Patent Control panel.
+ * Allows showing/hiding the 6 public page keys (content editing is strictly
+ * read-only here and must be done via hardcode edit in the source codebase).
+ */
+export default function AdminCmsClient({ isSuperAdmin }: { isSuperAdmin: boolean }) {
+  const [pages, setPages] = useState<CmsVisibilityItem[]>([]);
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [whatsapp, setWhatsapp] = useState('');
+  const [professor, setProfessor] = useState('');
+  const [tali, setTali] = useState(false);
+  const [estrus, setEstrus] = useState(false);
+  const [reference, setReference] = useState('');
+  const [taliShopee, setTaliShopee] = useState('');
+  const [taliTokopedia, setTaliTokopedia] = useState('');
+  const [estrusLeadTimeDays, setEstrusLeadTimeDays] = useState('');
+
+  async function load() {
+    const r = await fetch('/api/admin/cms');
+    const j = await r.json();
+    if (r.ok) {
+      setPages(Array.isArray(j.pages) ? j.pages : []);
+    }
+    const s = await fetch('/api/admin/settings');
+    const js = await s.json();
+    if (s.ok) {
+      setWhatsapp(js.publicContactWhatsapp || '');
+      setProfessor(js.professorWhatsapp || '');
+      setTali(Boolean(js.commercialTali));
+      setEstrus(Boolean(js.commercialEstrus));
+      setReference(js.approvalReference || '');
+      setTaliShopee(js.taliShopeeUrl || '');
+      setTaliTokopedia(js.taliTokopediaUrl || '');
+      setEstrusLeadTimeDays(js.estrusLeadTimeDays ? String(js.estrusLeadTimeDays) : '');
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function togglePageVisibility(pageKey: string, nextVisible: boolean) {
+    setBusy(true);
+    setStatus('');
+    try {
+      const r = await fetch('/api/admin/cms', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pageKey, isVisible: nextVisible }),
+      });
+      const j = await r.json();
+      if (!r.ok) {
+        setStatus(j.error || 'Gagal memperbarui visibilitas halaman.');
+      } else {
+        setStatus(`Status tampilan "${pageKey}" diubah menjadi ${nextVisible ? 'Ditampilkan' : 'Disembunyikan'}.`);
+        await load();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveSettings() {
+    setBusy(true);
+    setStatus('');
+    const r = await fetch('/api/admin/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        publicContactWhatsapp: whatsapp,
+        professorWhatsapp: professor,
+        commercialTali: tali,
+        commercialEstrus: estrus,
+        approvalReference: reference,
+        taliShopeeUrl: taliShopee,
+        taliTokopediaUrl: taliTokopedia,
+        estrusLeadTimeDays: estrusLeadTimeDays ? Number(estrusLeadTimeDays) : null,
+      }),
+    });
+    const j = await r.json();
+    setStatus(r.ok ? 'Pengaturan berhasil disimpan.' : j.error);
+    setBusy(false);
+  }
+
+  return (
+    <div className="space-y-7">
+      {status && <div className="notice">{status}</div>}
+
+      {/* SECTION 1: VISIBILITY-ONLY CONTROL FOR 6 PAGE KEYS */}
+      <section className="card p-6 space-y-5">
+        <div>
+          <div className="eyebrow">KONTROL VISIBILITAS HALAMAN (SUPER ADMIN)</div>
+          <h2 className="h3 text-forest-900 mt-2">Tampilkan / Sembunyikan 6 Halaman Publik</h2>
+          <p className="text-sm text-muted mt-2">
+            Super Admin dapat menyembunyikan atau menampilkan kembali 6 halaman publik di bawah ini secara instan.
+          </p>
+        </div>
+
+        <div className="notice flex items-start gap-3 text-xs">
+          <Code2 size={18} className="shrink-0 mt-0.5 text-forest-700" />
+          <span>
+            <b>Mode Read-Only Konten:</b> Pengeditan isi teks/konten pada 6 halaman ini dinonaktifkan dari antarmuka CMS. Untuk mengubah konten, lakukan perubahan langsung pada kode sumber proyek (<b>hardcode edit</b>).
+          </span>
+        </div>
+
+        <div className="grid gap-3">
+          {pages.map((p) => {
+            const visible = p.is_visible !== 0;
+            return (
+              <div
+                key={p.page_key}
+                className="surface p-4 flex flex-wrap items-center justify-between gap-4"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-forest-900">{p.title_id}</span>
+                    <span className={`pill ${visible ? 'pill-green' : 'pill-gray'}`}>
+                      {visible ? 'Tampil' : 'Disembunyikan'}
+                    </span>
+                  </div>
+                  <div className="text-xs text-muted mt-1">
+                    Key: <code>{p.page_key}</code> • Edit konten: hardcode kode sumber
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy || !isSuperAdmin}
+                  onClick={() => togglePageVisibility(p.page_key, !visible)}
+                  className={`btn !min-h-[38px] !py-1.5 !px-4 text-xs ${
+                    visible ? 'btn-outline' : 'btn-primary'
+                  }`}
+                >
+                  {visible ? (
+                    <>
+                      <EyeOff size={14} /> Sembunyikan
+                    </>
+                  ) : (
+                    <>
+                      <Eye size={14} /> Tampilkan
+                    </>
+                  )}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* SECTION 2: GLOBAL CONTACTS & PATENT COMMERCIALIZATION */}
+      <section className="card p-6">
+        <div className="flex items-center gap-2">
+          <LockKeyhole className="text-forest-700" />
+          <div>
+            <div className="eyebrow">KONTAK GLOBAL & KONTROL PATEN</div>
+            <h2 className="h3 text-forest-900">Kontak dan status komersialisasi</h2>
+          </div>
+        </div>
+        <p className="text-sm text-muted mt-2">
+          Nomor kontak hanya diselesaikan melalui route server. Aktivasi komersial membutuhkan referensi persetujuan tertulis dan hanya dapat dilakukan super-admin.
+        </p>
+        <div className="grid md:grid-cols-2 gap-4 mt-5">
+          <div className="field">
+            <label className="label">WhatsApp kontak kelompok (format +62)</label>
+            <input className="input" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+628..." />
+          </div>
+          <div className="field">
+            <label className="label">WhatsApp penanggung jawab pre-order (format +62)</label>
+            <input className="input" value={professor} onChange={(e) => setProfessor(e.target.value)} placeholder="+628..." />
+          </div>
+        </div>
+        <div className="field mt-4">
+          <label className="label">Referensi persetujuan komersialisasi tertulis</label>
+          <textarea
+            className="input"
+            value={reference}
+            onChange={(e) => setReference(e.target.value)}
+            placeholder="Nomor surat / dokumen persetujuan / keterangan otorisasi"
+          />
+        </div>
+        <div className="grid md:grid-cols-2 gap-4 mt-4">
+          <div className="field">
+            <label className="label">Estimasi waktu produksi alat deteksi (hari)</label>
+            <input
+              className="input"
+              type="number"
+              min="1"
+              max="180"
+              value={estrusLeadTimeDays}
+              onChange={(e) => setEstrusLeadTimeDays(e.target.value)}
+              placeholder="Contoh: 14"
+            />
+          </div>
+          <div className="field">
+            <label className="label">Tautan Shopee Tali Medis (HTTPS)</label>
+            <input
+              className="input"
+              value={taliShopee}
+              onChange={(e) => setTaliShopee(e.target.value)}
+              placeholder="https://shopee.co.id/..."
+            />
+          </div>
+          <div className="field">
+            <label className="label">Tautan Tokopedia Tali Medis (HTTPS)</label>
+            <input
+              className="input"
+              value={taliTokopedia}
+              onChange={(e) => setTaliTokopedia(e.target.value)}
+              placeholder="https://tokopedia.com/..."
+            />
+          </div>
+        </div>
+        <div className="grid md:grid-cols-2 gap-4 mt-5">
+          <label className="surface p-4 flex gap-3 items-start">
+            <input
+              type="checkbox"
+              checked={tali}
+              disabled={!isSuperAdmin}
+              onChange={(e) => setTali(e.target.checked)}
+              className="mt-1"
+            />
+            <span>
+              <b className="text-sm">Aktifkan komersialisasi Tali Medis</b>
+              <span className="block text-xs text-muted mt-1">
+                Hanya setelah izin pemegang KI, produsen, stok, dan kanal jual tervalidasi.
+              </span>
+            </span>
+          </label>
+          <label className="surface p-4 flex gap-3 items-start">
+            <input
+              type="checkbox"
+              checked={estrus}
+              disabled={!isSuperAdmin}
+              onChange={(e) => setEstrus(e.target.checked)}
+              className="mt-1"
+            />
+            <span>
+              <b className="text-sm">Aktifkan pre-order alat deteksi estrus &amp; IB</b>
+              <span className="block text-xs text-muted mt-1">
+                Wajib ada lead time, operator/support, dan kontak resmi.
+              </span>
+            </span>
+          </label>
+        </div>
+        <button className="btn btn-primary mt-5" disabled={busy || !isSuperAdmin} onClick={saveSettings}>
+          <Save size={15} /> Simpan Pengaturan
+        </button>
+      </section>
+    </div>
+  );
+}

@@ -54,8 +54,8 @@ The diagram is conceptual. `AUTH_USERS` is Supabase Auth-managed and should not 
 | `id` | UUID PK, references `auth.users.id` |
 | `display_name` | Public/admin display name |
 | `email` | Optional; use auth provider as source of truth where possible |
-| `role` | `pending_seller`, `seller`, `admin`, `super_admin`, optionally `content_reviewer` |
-| `account_status` | `pending`, `active`, `suspended`, `rejected`, `revoked` |
+| `role` | `seller` (default active upon registration), `admin`, `super_admin`, optionally `content_reviewer` |
+| `account_status` | `active` (default upon registration), `suspended`, `revoked` |
 | `preferred_locale` | `id` or `en` |
 | `created_at`, `updated_at` | Timestamps |
 
@@ -108,7 +108,8 @@ Core fields:
 - `is_featured`, `public_visibility`, `published_at`, `created_at`, `updated_at`.
 
 Constraints:
-- `owner_profile_id` required for Pedet/Sapi.
+- `owner_profile_id` required for live cattle categories (`pedet-sapi`, `pejantan-sapi`, `indukan-sapi`).
+- `owner_profiles.contact_seller_id` (nullable FK → `users.id`) links a listing's Contact Person directly to either the logged-in seller or another active seller selected via the authenticated seller search bar (`/api/seller/contacts`).
 - `availability_status = SOLD` disables inquiry CTA.
 - Commercial category CTA cannot be active unless `commercialization_status = APPROVED` and a valid external destination exists.
 - Only approved, published revisions supply public content.
@@ -141,7 +142,7 @@ Keep private destination resolution server-side. If the application needs to red
 
 - `cms_pages`: page key, visibility, status, owner/approver, slug.
 - `page_translations`: page id, locale, title, body, SEO fields, approval state.
-- `activities`: group, title, summary, body, media, event date, locale content, publication state.
+- `activities`: group, title (ID/EN), summary (ID/EN), body, media, event date, publication state. Public `SELECT` allowed only where `is_published = 1`; `INSERT`, `UPDATE`, and `DELETE` restricted exclusively to `super_admin`.
 - `team_members`: name, role, discipline, bio, photo, display order, publication consent, approval state.
 
 ### 3.12 Review, audit, and analytics

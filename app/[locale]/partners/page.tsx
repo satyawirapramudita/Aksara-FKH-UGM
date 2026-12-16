@@ -1,55 +1,193 @@
 import Link from 'next/link';
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
-import { getDb } from '@/lib/db';
-import { ArrowRight, MapPin } from 'lucide-react';
+import { ArrowRight, MapPin, Users, CalendarDays, Building2 } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
+/**
+ * Public Kolaborator page — 1:1 with Figma "Public / Kolaborator" (Desktop & Mobile).
+ * Features:
+ * - Full-bleed dark photo hero banner
+ * - Alternating 2-column editorial sections for Sedyo Makmur (Nglengsi Wetan)
+ *   and Sedyo Manunggal (Nglengsi Kulon) with 3 highlight cards each
+ * - Institutional partner footer band (Pemerintah Kalurahan Banyurejo & FKH UGM)
+ */
 export default async function Partners({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const en = locale === 'en';
-  const groups = getDb().prepare(`
-    SELECT * FROM partner_groups WHERE is_public = 1
-    ORDER BY CASE kind WHEN 'farmer_group' THEN 0 ELSE 1 END
-  `).all() as any[];
-  const pics: Record<string, string> = {
-    'sedyo-makmur': 'https://lh3.googleusercontent.com/aida/ALJJyrCybwkpPD-L7muCaLbnq6aZURh_CrQoFRkTpomW8NxdsOEn3JKKBzy_4v8gh25ZeJ9B54VvNtBt5W1w69OOCp1m-_ULu9XOh31ZInhIDI_Bg9BWM_BtVylGsubEb8w',
-    'sedyo-manunggal': 'https://lh3.googleusercontent.com/aida/ALJJyrDT-EydbHKIdXX1AbKmt5kMM0pPganZvR4k9jM-XMXg-lUmXcKnvcG-iFcWjFEpXgNXaWPOnsW80ELb1e8FET0849oCVfJruUIxU8u1qiX84bVQ2vDi9cAgK_xOoec',
-  };
 
-  return <>
-    <SiteHeader locale={locale} />
-    <main>
-      <section className="page-band">
-        <div className="container">
-          <div className="eyebrow">OUR PARTNERS</div>
-          <h1 className="h1 text-forest-900 mt-2">{en ? 'Livestock groups and institutional partners.' : 'Kelompok ternak dan mitra kelembagaan.'}</h1>
-          <p className="text-muted mt-4 max-w-2xl">{en ? 'Meet the groups participating in the Aksara Peduli initiative in Banyurejo.' : 'Kenali kelompok peternak yang menjadi mitra dalam program Aksara Peduli di Kalurahan Banyurejo.'}</p>
-        </div>
-      </section>
-      <section className="section">
-        <div className="container">
-          <div className="grid md:grid-cols-2 gap-7">
-            {groups.map((g) => <article className="card" key={g.id}>
-              <img src={pics[g.slug] || 'https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=1200&q=80'} alt={g.name_id} className="w-full aspect-[16/9] object-cover" />
-              <div className="p-7">
-                <div className="pill pill-green">{g.kind === 'institution' ? (en ? 'Government Partner' : 'Mitra Pemerintah') : (en ? 'Livestock Group' : 'Kelompok Ternak')}</div>
-                <h2 className="h3 text-forest-900 mt-3">{en ? g.name_en : g.name_id}</h2>
-                <div className="flex items-center gap-2 text-xs text-muted mt-3"><MapPin size={14} />{g.location}</div>
-                <p className="text-sm text-muted mt-4">{en ? g.description_en : g.description_id}</p>
-                <div className="flex flex-wrap gap-5 text-xs text-muted mt-5">
-                  <span>{g.member_count ? `${g.member_count} ${en ? 'members (proposal data)' : 'anggota (data proposal)'}` : (en ? 'Institutional partner' : 'Mitra kelembagaan')}</span>
-                  {g.active_since && <span>{en ? 'Active since' : 'Aktif sejak'} {g.active_since}</span>}
-                </div>
-                <Link href={`/${locale}/partners/${g.slug}`} className="inline-flex items-center gap-2 mt-6 font-extrabold text-forest-700">{en ? 'View profile' : 'Lihat profil'} <ArrowRight size={16} /></Link>
+  const collaborators = [
+    {
+      slug: 'sedyo-makmur',
+      badge: 'Kelompok Ternak Mitra • Pembibitan & Pedet',
+      name: 'Kelompok Ternak Sedyo Makmur',
+      location: 'Padukuhan Nglengsi Wetan, Kalurahan Banyurejo, Kapanewon Tempel, Sleman',
+      members: '24 Anggota Peternak',
+      since: 'Aktif sejak 2019',
+      p1: 'Kelompok ternak yang berfokus pada pemeliharaan induk sapi, manajemen kesehatan reproduksi, dan pembibitan hingga menghasilkan pedet berkualitas.',
+      p2: 'Bersama tim Aksara Peduli FKH UGM, kelompok ini melaksanakan pengobatan masal sapi, pemeriksaan dini & kebuntingan, pencatatan riwayat ternak, serta pemasaran digital produk pedet.',
+      cta: 'Lihat Produk Sedyo Makmur',
+      img: '/images/aksara/sedyo-makmur.jpg',
+      alt: 'Anggota Kelompok Ternak Sedyo Makmur bersama tim Aksara Peduli FKH UGM',
+      reverse: false,
+      softBg: false,
+      highlights: [
+        {
+          label: 'FOKUS USAHA',
+          text: 'Pemeliharaan induk sapi dan pembibitan pedet unggul secara terpantau di kandang Nglengsi Wetan.',
+        },
+        {
+          label: 'PROGRAM BERSAMA AKSARA',
+          text: 'Pengobatan masal sapi, pemeriksaan kebuntingan, pencatatan kesehatan ternak, dan penguatan pemasaran.',
+        },
+        {
+          label: 'PRODUK & INOVASI TERKAIT',
+          text: 'Pedet Sapi berkualitas & penerapan Tali Medis Penanganan Distokia (Paten IDP000089008 B).',
+        },
+      ],
+    },
+    {
+      slug: 'sedyo-manunggal',
+      badge: 'Kelompok Ternak Mitra • Pemeliharaan & Penggemukan',
+      name: 'Kelompok Ternak Sedyo Manunggal',
+      location: 'Padukuhan Nglengsi Kulon, Kalurahan Banyurejo, Kapanewon Tempel, Sleman',
+      members: '30 Anggota Peternak',
+      since: 'Aktif sejak 2020',
+      p1: 'Kelompok ternak yang berfokus pada pemeliharaan dan penggemukan sapi potong berbasis efisiensi pakan serta pengelolaan kandang kelompok.',
+      p2: 'Kolaborasi bersama FKH UGM mencakup pelatihan formulasi pakan complete feed, evaluasi pertambahan bobot badan, penguatan administrasi kelompok, hingga penerapan alat deteksi estrus dini.',
+      cta: 'Lihat Produk Sedyo Manunggal',
+      img: '/images/aksara/sedyo-manunggal.jpg',
+      alt: 'Anggota Kelompok Ternak Sedyo Manunggal di kandang Padukuhan Nglengsi Kulon',
+      reverse: true,
+      softBg: true,
+      highlights: [
+        {
+          label: 'FOKUS USAHA',
+          text: 'Pemeliharaan dan penggemukan sapi potong berbasis manajemen kandang bersama di Nglengsi Kulon.',
+        },
+        {
+          label: 'PROGRAM BERSAMA AKSARA',
+          text: 'Pelatihan formulasi complete feed, pemantauan kesehatan ternak, dan penguatan kapasitas usaha peternak.',
+        },
+        {
+          label: 'PRODUK & INOVASI TERKAIT',
+          text: 'Complete Feed Sapi Potong & Alat Bantu Deteksi Estrus / IB (Paten Sederhana IDS000008279).',
+        },
+      ],
+    },
+  ];
+
+  return (
+    <>
+      <SiteHeader locale={locale} />
+      <main>
+        {/* 1. HERO BANNER (DARK OVERLAY WITH REAL AKSARA PHOTO) */}
+        <section className="relative overflow-hidden bg-forest-900 text-white">
+          <div className="relative min-h-[300px] sm:min-h-[340px] flex items-center">
+            <img
+              src="/images/aksara/hero-aksara.jpg"
+              alt="Kelompok Ternak Mitra di Kalurahan Banyurejo"
+              className="hero-image"
+            />
+            <div className="hero-overlay" />
+            <div className="container relative z-10 py-14 sm:py-16">
+              <div className="text-[11px] font-extrabold tracking-widest uppercase text-harvest">
+                KOLABORATOR PROGRAM • AKSARA PEDULI FKH UGM
               </div>
-            </article>)}
+              <h1 className="display mt-2 max-w-3xl">Kelompok Ternak Mitra di Kalurahan Banyurejo.</h1>
+              <p className="text-white/85 text-sm sm:text-base max-w-2xl mt-4">
+                Kolaborasi pemberdayaan antara Fakultas Kedokteran Hewan UGM dan dua kelompok ternak mitra di Banyurejo
+                untuk meningkatkan kesehatan ternak, efisiensi pakan, dan akses pemasaran digital.
+              </p>
+            </div>
           </div>
-          <div className="notice mt-9">{en ? 'Member counts and active years come from the proposal and must be confirmed by each partner before being treated as current public information.' : 'Data anggota dan tahun aktif berasal dari proposal program dan harus dikonfirmasi oleh masing-masing mitra sebelum dijadikan informasi publik terkini.'}</div>
-        </div>
-      </section>
-    </main>
-    <SiteFooter locale={locale} />
-  </>;
+        </section>
+
+        {/* 2. ALTERNATING EDITORIAL SECTIONS FOR BOTH COLLABORATORS */}
+        {collaborators.map((c) => (
+          <section key={c.slug} className={`section ${c.softBg ? 'section-soft' : 'bg-white'}`}>
+            <div className="container space-y-8">
+              <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                {/* Text Column */}
+                <div className={`lg:col-span-6 space-y-4 ${c.reverse ? 'lg:order-2' : 'lg:order-1'}`}>
+                  <span className="pill pill-green">{c.badge}</span>
+                  <h2 className="h2 text-forest-900">{c.name}</h2>
+                  <div className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-forest-700">
+                    <MapPin size={16} className="shrink-0 mt-0.5" />
+                    <span>{c.location}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-4 text-xs text-muted font-semibold">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Users size={14} /> {c.members}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <CalendarDays size={14} /> {c.since}
+                    </span>
+                  </div>
+                  <p className="text-sm text-muted leading-relaxed">{c.p1}</p>
+                  <p className="text-sm text-muted leading-relaxed">{c.p2}</p>
+                  <div className="pt-2">
+                    <Link href={`/${locale}/products?group=${c.slug}`} className="btn btn-primary">
+                      {c.cta} <ArrowRight size={16} />
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Photo Column */}
+                <div className={`lg:col-span-6 ${c.reverse ? 'lg:order-1' : 'lg:order-2'}`}>
+                  <div className="rounded-2xl overflow-hidden border border-line shadow-sm bg-ivory">
+                    <img
+                      src={c.img}
+                      alt={c.alt}
+                      className="w-full aspect-[16/10] object-cover"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 3 Highlight Cards */}
+              <div className="grid sm:grid-cols-3 gap-4 sm:gap-5">
+                {c.highlights.map((h) => (
+                  <div
+                    key={h.label}
+                    className={`rounded-2xl border border-line p-5 ${c.softBg ? 'bg-white' : 'bg-ivory/60'}`}
+                  >
+                    <div className="text-[10px] font-extrabold tracking-widest uppercase text-forest-700">
+                      {h.label}
+                    </div>
+                    <p className="text-xs sm:text-sm text-muted mt-2 leading-relaxed">{h.text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        ))}
+
+        {/* 3. INSTITUTIONAL PARTNER BAR */}
+        <section className="py-8 bg-white border-t border-line">
+          <div className="container">
+            <div className="rounded-2xl border border-line bg-ivory/70 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-forest-900 text-harvest grid place-items-center shrink-0">
+                  <Building2 size={20} />
+                </div>
+                <div>
+                  <div className="font-extrabold text-sm sm:text-base text-forest-900">
+                    Mitra Kelembagaan: Pemerintah Kalurahan Banyurejo &amp; FKH UGM
+                  </div>
+                  <div className="text-xs text-muted mt-0.5">
+                    Dukungan koordinasi wilayah, pendampingan kesehatan hewan, dan keberlanjutan program Aksara Peduli.
+                  </div>
+                </div>
+              </div>
+              <Link href={`/${locale}/activities`} className="btn btn-outline !min-h-[40px] !py-2 text-xs">
+                Lihat Kegiatan Lapangan <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
+      <SiteFooter locale={locale} />
+    </>
+  );
 }

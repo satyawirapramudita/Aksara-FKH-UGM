@@ -16,8 +16,21 @@ export function validateExternalUrl(value: string, channel: string) {
     return false;
   } catch { return false; }
 }
+export const SELLER_LIVESTOCK_SLUGS = ['pedet-sapi', 'pejantan-sapi', 'indukan-sapi'] as const;
+export type SellerLivestockSlug = (typeof SELLER_LIVESTOCK_SLUGS)[number];
+
+/**
+ * Checks whether a category slug belongs to seller-managed livestock categories
+ * (Pedet, Pejantan, or Indukan).
+ */
+export function isSellerLivestockCategory(slug?: string | null): slug is SellerLivestockSlug {
+  return typeof slug === 'string' && (SELLER_LIVESTOCK_SLUGS as readonly string[]).includes(slug);
+}
+
 export const categoryLabels: Record<string, {id:string;en:string}> = {
-  'pedet-sapi': { id: 'Pedet / Sapi', en: 'Calves / Cattle' },
+  'pedet-sapi': { id: 'Pedet', en: 'Calves' },
+  'pejantan-sapi': { id: 'Pejantan', en: 'Bulls' },
+  'indukan-sapi': { id: 'Indukan', en: 'Cows / Dams' },
   'complete-feed': { id: 'Complete Feed', en: 'Complete Feed' },
   'tali-medis': { id: 'Tali Medis', en: 'Dystocia Aid' },
   'alat-deteksi-estrus-ib': { id: 'Alat Deteksi Estrus & IB', en: 'Estrus Detection & AI Aid' }

@@ -1,63 +1,405 @@
 import './load-env';
 import bcrypt from 'bcryptjs';
 import { getDb } from '../lib/db';
-import { randomUUID } from 'node:crypto';
+
 const db = getDb();
 const now = new Date().toISOString();
+
+// 1. Partner Groups (Canonical Padukuhan Nglengsi Wetan & Nglengsi Kulon)
 const groups = [
-  { id:'group-sedyo-makmur', slug:'sedyo-makmur', name_id:'Kelompok Ternak Sedyo Makmur', name_en:'Sedyo Makmur Livestock Group', location:'Padukuhan Ngelengis, Kalurahan Banyurejo, Kapanewon Tempel, Sleman', desc_id:'Kelompok ternak yang berfokus pada pemeliharaan dan pembibitan sapi. Data anggota dan populasi pada halaman ini perlu dikonfirmasi kembali oleh pengurus sebelum dipublikasikan.', desc_en:'A livestock group focused on cattle care and breeding. Member and population figures must be reconfirmed by the group before publication.', members:24, active:2019 },
-  { id:'group-sedyo-manunggal', slug:'sedyo-manunggal', name_id:'Kelompok Ternak Sedyo Manunggal', name_en:'Sedyo Manunggal Livestock Group', location:'Kalurahan Banyurejo, Kapanewon Tempel, Sleman', desc_id:'Kelompok ternak yang berfokus pada pemeliharaan dan penggemukan sapi potong. Informasi operasional terkini perlu dikonfirmasi oleh pengurus.', desc_en:'A livestock group focused on beef cattle care and fattening. Current operational information must be confirmed by the group.', members:30, active:2020 },
-  { id:'group-banyurejo', slug:'pemerintah-kalurahan-banyurejo', name_id:'Pemerintah Kalurahan Banyurejo', name_en:'Banyurejo Village Government', location:'Kalurahan Banyurejo, Kapanewon Tempel, Sleman', desc_id:'Mitra pemerintah yang mendukung koordinasi dan keberlanjutan program.', desc_en:'Government partner supporting program coordination and sustainability.', members:null, active:null }
+  {
+    id: 'group-sedyo-makmur',
+    slug: 'sedyo-makmur',
+    name_id: 'Kelompok Ternak Sedyo Makmur',
+    name_en: 'Kelompok Ternak Sedyo Makmur',
+    location: 'Padukuhan Nglengsi Wetan, Kalurahan Banyurejo, Kapanewon Tempel, Sleman',
+    desc_id:
+      'Kelompok ternak mitra Aksara Peduli FKH UGM di Padukuhan Nglengsi Wetan yang berfokus pada pembibitan pedet, pemeliharaan sapi potong, dan penerapan pakan complete feed.',
+    desc_en:
+      'Kelompok ternak mitra Aksara Peduli FKH UGM di Padukuhan Nglengsi Wetan.',
+    members: 24,
+    active: 2019,
+  },
+  {
+    id: 'group-sedyo-manunggal',
+    slug: 'sedyo-manunggal',
+    name_id: 'Kelompok Ternak Sedyo Manunggal',
+    name_en: 'Kelompok Ternak Sedyo Manunggal',
+    location: 'Padukuhan Nglengsi Kulon, Kalurahan Banyurejo, Kapanewon Tempel, Sleman',
+    desc_id:
+      'Kelompok ternak mitra Aksara Peduli FKH UGM di Padukuhan Nglengsi Kulon yang berfokus pada kaderisasi kesehatan hewan, deteksi estrus dini, serta pemeliharaan indukan dan pejantan unggul.',
+    desc_en:
+      'Kelompok ternak mitra Aksara Peduli FKH UGM di Padukuhan Nglengsi Kulon.',
+    members: 30,
+    active: 2020,
+  },
 ];
-const insGroup = db.prepare(`INSERT OR IGNORE INTO partner_groups (id,slug,name_id,name_en,kind,location,description_id,description_en,member_count,active_since) VALUES (@id,@slug,@name_id,@name_en,@kind,@location,@desc_id,@desc_en,@members,@active)`);
-for (const g of groups) insGroup.run({...g,kind:g.id==='group-banyurejo'?'institution':'farmer_group'});
-const insCategory = db.prepare(`INSERT OR IGNORE INTO categories (id,slug,name_id,name_en,sort_order,is_active,commercialization_required) VALUES (?,?,?,?,?,?,?)`);
+
+const upsertGroup = db.prepare(`
+  INSERT INTO partner_groups (id, slug, name_id, name_en, kind, location, description_id, description_en, member_count, active_since, is_public)
+  VALUES (@id, @slug, @name_id, @name_en, 'farmer_group', @location, @desc_id, @desc_en, @members, @active, 1)
+  ON CONFLICT(id) DO UPDATE SET
+    name_id=excluded.name_id, location=excluded.location,
+    description_id=excluded.description_id, member_count=excluded.member_count,
+    active_since=excluded.active_since, is_public=1
+`);
+for (const g of groups) upsertGroup.run(g);
+
+// Keep institutional partner non-public on /id/partners so Kolaborator shows the 2 livestock groups cleanly like Figma
+db.prepare(`UPDATE partner_groups SET is_public = 0 WHERE id = 'group-banyurejo'`).run();
+
+// 2. Categories
+const upsertCategory = db.prepare(`
+  INSERT INTO categories (id, slug, name_id, name_en, sort_order, is_active, commercialization_required)
+  VALUES (?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT(id) DO UPDATE SET name_id=excluded.name_id, sort_order=excluded.sort_order, is_active=1
+`);
 [
-  ['cat-cattle','pedet-sapi','Pedet / Sapi','Calves / Cattle',1,1,0],
-  ['cat-feed','complete-feed','Complete Feed','Complete Feed',2,1,0],
-  ['cat-tali','tali-medis','Tali Medis','Dystocia Aid',3,1,1],
-  ['cat-estrus','alat-deteksi-estrus-ib','Alat Bantu Deteksi Estrus & IB','Estrus Detection & AI Aid',4,1,1]
-].forEach(x=>insCategory.run(...x));
-const userInsert = db.prepare(`INSERT OR IGNORE INTO users (id,email,password_hash,display_name,role,account_status,partner_group_id,preferred_locale) VALUES (?,?,?,?,?,?,?,?)`);
+  ['cat-cattle', 'pedet-sapi', 'Pedet', 'Pedet', 1, 1, 0],
+  ['cat-bull', 'pejantan-sapi', 'Pejantan', 'Pejantan', 2, 1, 0],
+  ['cat-cow', 'indukan-sapi', 'Indukan', 'Indukan', 3, 1, 0],
+  ['cat-feed', 'complete-feed', 'Pakan (Complete Feed)', 'Complete Feed', 4, 1, 0],
+  ['cat-tali', 'tali-medis', 'Tali Medis', 'Tali Medis', 5, 1, 1],
+  ['cat-estrus', 'alat-deteksi-estrus-ib', 'Inseminator', 'Inseminator', 6, 1, 1],
+].forEach((x) => upsertCategory.run(...x));
+
+// 3. Users (Demo Accounts with Verified WhatsApp so Sellers & Admins can be selected as Contact Person)
 const adminEmail = process.env.DEFAULT_ADMIN_EMAIL || 'admin@banyurejo.local';
 const sellerEmail = process.env.DEFAULT_SELLER_EMAIL || 'seller@banyurejo.local';
 const adminId = 'user-demo-admin';
 const sellerId = 'user-demo-seller';
-userInsert.run(adminId,adminEmail,bcrypt.hashSync(process.env.DEFAULT_ADMIN_PASSWORD || 'DemoAdmin123!',10),'Administrator Demo','admin','active',null,'id');
-userInsert.run(sellerId,sellerEmail,bcrypt.hashSync(process.env.DEFAULT_SELLER_PASSWORD || 'DemoSeller123!',10),'Peternak Demo','seller','active','group-sedyo-makmur','id');
-userInsert.run('user-demo-superadmin','root@banyurejo.local',bcrypt.hashSync('DemoRoot123!',10),'Super Administrator Demo','super_admin','active',null,'id');
-userInsert.run('user-demo-pending','pending@banyurejo.local',bcrypt.hashSync('DemoPending123!',10),'Calon Penjual Demo','pending_seller','pending',null,'id');
+const seller2Id = 'user-demo-pending';
 
-const ownerId = 'owner-demo';
-db.prepare(`INSERT OR IGNORE INTO owner_profiles (id,display_name,partner_group_id,whatsapp_number,barn_patch_reference,consent_status,verification_status,created_by) VALUES (?,?,?,?,?,?,?,?)`)
-  .run(ownerId,'Pemilik Demo','group-sedyo-makmur',null,'Belum dikonfirmasi','pending','pending',sellerId);
+const upsertUser = db.prepare(`
+  INSERT INTO users (id, email, password_hash, display_name, role, account_status, partner_group_id, preferred_locale, whatsapp_number, whatsapp_verified)
+  VALUES (?, ?, ?, ?, ?, ?, ?, 'id', ?, 1)
+  ON CONFLICT(id) DO UPDATE SET
+    display_name=excluded.display_name,
+    role=excluded.role,
+    account_status=excluded.account_status,
+    partner_group_id=excluded.partner_group_id,
+    whatsapp_number=COALESCE(users.whatsapp_number, excluded.whatsapp_number),
+    whatsapp_verified=1
+`);
+
+upsertUser.run(adminId, adminEmail, bcrypt.hashSync(process.env.DEFAULT_ADMIN_PASSWORD || 'DemoAdmin123!', 10), 'Administrator Program', 'admin', 'active', null, '+6281129004410');
+upsertUser.run('user-demo-superadmin', 'root@banyurejo.local', bcrypt.hashSync('DemoRoot123!', 10), 'Super Administrator Aksara', 'super_admin', 'active', null, '+6281129004411');
+upsertUser.run(sellerId, sellerEmail, bcrypt.hashSync(process.env.DEFAULT_SELLER_PASSWORD || 'DemoSeller123!', 10), 'Budi Santoso', 'seller', 'active', 'group-sedyo-makmur', '+6281234567890');
+upsertUser.run(seller2Id, 'pending@banyurejo.local', bcrypt.hashSync('DemoPending123!', 10), 'Slamet Widodo', 'seller', 'active', 'group-sedyo-manunggal', '+6281398765432');
+
+// 4. Verified Owner Profiles
+const upsertOwner = db.prepare(`
+  INSERT INTO owner_profiles (id, display_name, partner_group_id, whatsapp_number, barn_patch_reference, consent_status, verification_status, contact_seller_id, created_by)
+  VALUES (?, ?, ?, ?, ?, 'granted', 'verified', ?, ?)
+  ON CONFLICT(id) DO UPDATE SET
+    display_name=excluded.display_name,
+    partner_group_id=excluded.partner_group_id,
+    whatsapp_number=excluded.whatsapp_number,
+    consent_status='granted',
+    verification_status='verified',
+    contact_seller_id=excluded.contact_seller_id
+`);
+upsertOwner.run('owner-demo', 'Budi Santoso', 'group-sedyo-makmur', '+6281234567890', 'Nglengsi Wetan', sellerId, sellerId);
+upsertOwner.run('owner-slamet', 'Slamet Widodo', 'group-sedyo-manunggal', '+6281398765432', 'Nglengsi Kulon', seller2Id, seller2Id);
+
+// 5. Realistic Products matching Figma (3 Non-Sapi + 3 Sapi: Pedet, Pejantan, Indukan)
 const products = [
-  {id:'prod-demo-calf',slug:'pedet-contoh-data-demo',cat:'cat-cattle',group:'group-sedyo-makmur',title:'Pedet Sapi — Contoh Listing Demo',title_en:'Demo Calf Listing',desc:'Ini adalah data demonstrasi untuk memperlihatkan bentuk katalog. Bukan ternak aktual dan tidak tersedia untuk transaksi. Lengkapi identitas, umur, bobot, kondisi kesehatan, foto, dan persetujuan pemilik sebelum listing dipublikasikan.',desc_en:'Demonstration listing only. This is not an actual calf and is not available for purchase. Verify animal identity, age, weight, health details, photos, and owner consent before publication.',status:'published',availability:'available',commercial:'not_applicable',featured:1,demo:1,code:'DEMO-SM-001',breed:null,sex:null,age:null,weight:null,owner:ownerId},
-  {id:'prod-demo-feed',slug:'complete-feed-contoh-data-demo',cat:'cat-feed',group:'group-sedyo-manunggal',title:'Complete Feed — Contoh Listing Demo',title_en:'Complete Feed — Demo Listing',desc:'Contoh tampilan katalog pakan. Spesifikasi komposisi, kandungan nutrisi, berat kemasan, harga, stok, dan tautan marketplace harus diisi dan diverifikasi oleh tim sebelum dipasarkan.',desc_en:'Sample feed catalogue entry. Ingredients, nutrition, pack weight, price, stock, and marketplace links must be completed and verified before sale.',status:'published',availability:'out_of_stock',commercial:'not_applicable',featured:1,demo:1,code:null,breed:null,sex:null,age:null,weight:null,owner:null},
-  {id:'prod-tali-showcase',slug:'tali-medis-penanganan-distokia',cat:'cat-tali',group:'group-sedyo-makmur',title:'Tali Medis Penanganan Distokia',title_en:'Tali Medis Dystocia Aid',desc:'Showcase teknologi hasil penelitian. Paten Indonesia IDP000089008 B. Informasi komersialisasi belum disetujui untuk MVP; tombol pembelian dinonaktifkan sampai ada persetujuan tertulis.',desc_en:'Research innovation showcase. Indonesian Patent IDP000089008 B. Commercial availability has not been approved; purchase actions remain disabled pending written authorization.',status:'published',availability:'out_of_stock',commercial:'pending_approval',featured:0,demo:0,code:null,breed:null,sex:null,age:null,weight:null,owner:null},
-  {id:'prod-estrus-showcase',slug:'alat-bantu-deteksi-estrus-dan-ib',cat:'cat-estrus',group:'group-sedyo-manunggal',title:'Alat Bantu Deteksi Estrus dan Inseminasi Buatan',title_en:'Estrus Detection and Artificial Insemination Aid',desc:'Showcase teknologi hasil penelitian yang diadaptasikan untuk sapi. Paten Sederhana IDS000008279. Pre-order dinonaktifkan sampai status komersialisasi, lead time, dukungan operator, dan kontak resmi disetujui.',desc_en:'Research innovation showcase adapted for cattle. Simple Patent IDS000008279. Pre-orders remain disabled pending commercial approval, lead time, operator support, and an official contact.',status:'published',availability:'preorder_closed',commercial:'pending_approval',featured:0,demo:0,code:null,breed:null,sex:null,age:null,weight:null,owner:null}
+  {
+    id: 'prod-demo-feed',
+    slug: 'complete-feed-sapi-potong-50-kg',
+    cat: 'cat-feed',
+    group: 'group-sedyo-makmur',
+    title: 'Complete Feed Sapi Potong 50 kg',
+    desc: 'Complete Feed Sapi Potong 50 kg diformulasikan bersama tim nutrisi FKH UGM untuk membantu percepatan pertambahan bobot badan harian ternak sapi rakyat secara efisien. Kemasan karung 50 kg siap pakai.',
+    availability: 'available',
+    commercial: 'approved',
+    featured: 1,
+    price: 245000,
+    unit: '/ karung',
+    priceType: 'fixed',
+    code: null,
+    breed: null,
+    sex: null,
+    age: null,
+    weight: null,
+    health: null,
+    repro: null,
+    owner: null,
+    patent: null,
+    safety: null,
+    img: '/images/aksara/complete-feed.jpg',
+    shopee: 'https://shopee.co.id/banyurejo-complete-feed',
+  },
+  {
+    id: 'prod-estrus-showcase',
+    slug: 'kamera-deteksi-estrus-dan-ib',
+    cat: 'cat-estrus',
+    group: 'group-sedyo-manunggal',
+    title: 'Kamera Deteksi Estrus & Inseminasi Buatan',
+    desc: 'Perangkat visualisasi veteriner hasil riset FKH UGM (Paten Sederhana IDS000008279) untuk membantu ketepatan deteksi birahi (estrus) dan pelaksanaan inseminasi buatan pada sapi rakyat.',
+    availability: 'available',
+    commercial: 'pending_approval',
+    featured: 1,
+    price: null,
+    unit: null,
+    priceType: 'contact_for_quote',
+    code: null,
+    breed: null,
+    sex: null,
+    age: null,
+    weight: null,
+    health: null,
+    repro: null,
+    owner: null,
+    patent: 'IDS000008279',
+    safety: 'Penggunaan mengikuti SOP keamanan veteriner dan supervisi tenaga kompeten FKH UGM.',
+    img: '/images/aksara/inseminator.jpg',
+    shopee: null,
+  },
+  {
+    id: 'prod-tali-showcase',
+    slug: 'tali-medis-penanganan-distokia',
+    cat: 'cat-tali',
+    group: 'group-sedyo-makmur',
+    title: 'Tali Medis Penanganan Distokia',
+    desc: 'Inovasi alat bantu penanganan kesulitan melahirkan (distokia) pada ternak ruminansia berbasis Paten Indonesia IDP000089008 B karya tim peneliti FKH UGM.',
+    availability: 'available',
+    commercial: 'pending_approval',
+    featured: 1,
+    price: null,
+    unit: null,
+    priceType: 'contact_for_quote',
+    code: null,
+    breed: null,
+    sex: null,
+    age: null,
+    weight: null,
+    health: null,
+    repro: null,
+    owner: null,
+    patent: 'IDP000089008 B',
+    safety: 'Informasi ini bukan pengganti tindakan klinis dokter hewan. Penggunaan wajib sesuai SOP.',
+    img: '/images/aksara/tali-medis.jpg',
+    shopee: null,
+  },
+  {
+    id: 'prod-demo-calf',
+    slug: 'pedet-limousin-cross-sm-2026-014',
+    cat: 'cat-cattle',
+    group: 'group-sedyo-makmur',
+    title: 'Pedet Limousin Cross #SM-2026-014',
+    desc: 'Pedet jantan sehat hasil pembibitan Kelompok Ternak Sedyo Makmur, Padukuhan Nglengsi Wetan. Pertumbuhan bobot stabil dan sudah menerima pendampingan kesehatan rutin tim FKH UGM.',
+    availability: 'available',
+    commercial: 'not_applicable',
+    featured: 1,
+    price: 14500000,
+    unit: null,
+    priceType: 'negotiable',
+    code: 'SM-2026-014',
+    breed: 'Limousin Cross',
+    sex: 'Jantan',
+    age: 7,
+    weight: 145,
+    health: 'Vaksinasi PMK dosis 1 & 2 lengkap (Oktober 2026), obat cacing rutin setiap 3 bulan, nafsu makan sangat baik.',
+    repro: 'Indukan sehat dengan riwayat kelahiran normal tanpa distokia.',
+    owner: 'owner-demo',
+    patent: null,
+    safety: null,
+    img: '/images/aksara/pedet-sapi.jpg',
+    shopee: null,
+  },
+  {
+    id: 'prod-demo-bull',
+    slug: 'pejantan-sapi-simmental-sm-2026-021',
+    cat: 'cat-bull',
+    group: 'group-sedyo-makmur',
+    title: 'Pejantan Sapi Simmental #SM-2026-021',
+    desc: 'Pejantan sapi Simmental produktif dengan postur kuat dan pakan complete feed terukur dari Kelompok Ternak Sedyo Makmur, Padukuhan Nglengsi Wetan.',
+    availability: 'available',
+    commercial: 'not_applicable',
+    featured: 0,
+    price: null,
+    unit: null,
+    priceType: 'contact_for_quote',
+    code: 'SM-2026-021',
+    breed: 'Simmental',
+    sex: 'Jantan',
+    age: 24,
+    weight: 420,
+    health: 'Sehat, rutin vitamin & pemeriksaan kesehatan oleh tim FKH UGM.',
+    repro: 'Performa tubuh dan kondisi reproduksi prima.',
+    owner: 'owner-demo',
+    patent: null,
+    safety: null,
+    img: '/images/aksara/pejantan-sapi.jpg',
+    shopee: null,
+  },
+  {
+    id: 'prod-demo-cow',
+    slug: 'indukan-sapi-po-produktif-sn-2026-008',
+    cat: 'cat-cow',
+    group: 'group-sedyo-manunggal',
+    title: 'Indukan Sapi PO Produktif #SN-2026-008',
+    desc: 'Indukan Peranakan Ongole (PO) produktif milik anggota Kelompok Ternak Sedyo Manunggal, Padukuhan Nglengsi Kulon. Riwayat kebuntingan dan kelahiran terpantau baik.',
+    availability: 'available',
+    commercial: 'not_applicable',
+    featured: 0,
+    price: 23000000,
+    unit: null,
+    priceType: 'negotiable',
+    code: 'SN-2026-008',
+    breed: 'Peranakan Ongole (PO)',
+    sex: 'Betina',
+    age: 36,
+    weight: 380,
+    health: 'Pemeriksaan USG & kebuntingan rutin bersama dokter hewan FKH UGM.',
+    repro: 'Riwayat melahirkan 2 kali normal, siklus birahi teratur.',
+    owner: 'owner-slamet',
+    patent: null,
+    safety: null,
+    img: '/images/aksara/indukan-sapi.jpg',
+    shopee: null,
+  },
 ];
-const insProduct = db.prepare(`INSERT OR IGNORE INTO products (id,slug,category_id,partner_group_id,created_by,owner_profile_id,title_id,description_id,title_en,description_en,moderation_status,availability_status,commercialization_status,is_featured,is_demo,public_visibility,cattle_code,breed,sex,age_months,body_weight_kg,price_type,patent_number,patent_holder,technical_summary_public,safety_note,created_at,published_at) VALUES (@id,@slug,@cat,@group,@created_by,@owner,@title,@desc,@title_en,@desc_en,@status,@availability,@commercial,@featured,@demo,1,@code,@breed,@sex,@age,@weight,'contact_for_quote',@patent,'Universitas Gadjah Mada',@summary,@safety,@created_at,@published_at)`);
+
+const upsertProduct = db.prepare(`
+  INSERT INTO products (
+    id, slug, category_id, partner_group_id, created_by, owner_profile_id,
+    title_id, description_id, title_en, description_en,
+    price_amount_idr, price_unit, price_type,
+    moderation_status, availability_status, commercialization_status,
+    is_featured, is_demo, public_visibility,
+    cattle_code, breed, sex, age_months, body_weight_kg,
+    health_summary_public, reproductive_summary_public,
+    patent_number, patent_holder, technical_summary_public, safety_note,
+    created_at, published_at
+  ) VALUES (
+    @id, @slug, @cat, @group, @created_by, @owner,
+    @title, @desc, @title, @desc,
+    @price, @unit, @priceType,
+    'published', @availability, @commercial,
+    @featured, 0, 1,
+    @code, @breed, @sex, @age, @weight,
+    @health, @repro,
+    @patent, 'Universitas Gadjah Mada', @desc, @safety,
+    @created_at, @published_at
+  )
+  ON CONFLICT(id) DO UPDATE SET
+    slug=excluded.slug, category_id=excluded.category_id, partner_group_id=excluded.partner_group_id,
+    owner_profile_id=excluded.owner_profile_id, title_id=excluded.title_id, description_id=excluded.description_id,
+    price_amount_idr=excluded.price_amount_idr, price_unit=excluded.price_unit, price_type=excluded.price_type,
+    moderation_status='published', availability_status=excluded.availability_status,
+    commercialization_status=excluded.commercialization_status, is_demo=0, public_visibility=1,
+    cattle_code=excluded.cattle_code, breed=excluded.breed, sex=excluded.sex,
+    age_months=excluded.age_months, body_weight_kg=excluded.body_weight_kg,
+    health_summary_public=excluded.health_summary_public, reproductive_summary_public=excluded.reproductive_summary_public,
+    patent_number=excluded.patent_number, safety_note=excluded.safety_note
+`);
+
+const delMedia = db.prepare(`DELETE FROM product_media WHERE product_id = ?`);
+const insMedia = db.prepare(`INSERT INTO product_media (id, product_id, url, alt_text, sort_order) VALUES (?, ?, ?, ?, ?)`);
+const delLinks = db.prepare(`DELETE FROM marketplace_links WHERE product_id = ?`);
+const insLink = db.prepare(`INSERT INTO marketplace_links (id, product_id, channel, destination_url, is_active) VALUES (?, ?, 'shopee', ?, 1)`);
+
 for (const p of products) {
-  const patent = p.id==='prod-tali-showcase'?'IDP000089008 B':p.id==='prod-estrus-showcase'?'IDS000008279':null;
-  insProduct.run({...p,demo:p.demo?1:0,owner:p.owner||null,patent,summary:p.desc,safety:p.id.includes('showcase')?'Informasi ini bukan panduan tindakan veteriner. Penggunaan harus mengikuti SOP dan supervisi tenaga kompeten.':null,created_by:adminId,created_at:now,published_at:now});
+  upsertProduct.run({
+    ...p,
+    created_by: p.owner === 'owner-demo' ? sellerId : p.owner === 'owner-slamet' ? seller2Id : adminId,
+    created_at: now,
+    published_at: now,
+  });
+  delMedia.run(p.id);
+  insMedia.run(`media-${p.id}-0`, p.id, p.img, p.title, 0);
+  if (p.shopee) {
+    delLinks.run(p.id);
+    insLink.run(`link-${p.id}-shopee`, p.id, p.shopee);
+  }
 }
-const media = db.prepare(`INSERT OR IGNORE INTO product_media (id,product_id,url,alt_text,sort_order) VALUES (?,?,?,?,?)`);
-media.run('media-calf','prod-demo-calf','https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=1200&q=80','Ilustrasi sapi muda — gambar contoh, bukan foto ternak aktual',0);
-media.run('media-feed','prod-demo-feed','https://images.unsplash.com/photo-1589923188900-85dae523342b?auto=format&fit=crop&w=1200&q=80','Ilustrasi pakan ternak — gambar contoh',0);
-media.run('media-tali','prod-tali-showcase','https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=1200&q=80','Ilustrasi aktivitas peternakan — bukan foto alat aktual',0);
-media.run('media-estrus','prod-estrus-showcase','https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=1200&q=80','Ilustrasi aktivitas peternakan — bukan foto alat aktual',0);
 
-const insActivity = db.prepare(`INSERT OR IGNORE INTO activities (id,partner_group_id,slug,title_id,title_en,summary_id,summary_en,body_id,image_url,event_date,is_published) VALUES (?,?,?,?,?,?,?,?,?,?,1)`);
-insActivity.run('activity-1','group-sedyo-makmur','pendampingan-peternakan','Pendampingan Kelompok Ternak','Livestock Group Assistance','Dokumentasi kegiatan Aksara Peduli akan ditambahkan setelah foto dan keterangan diverifikasi.','Aksara Peduli activity documentation will be added after photos and captions are verified.','Gunakan halaman ini untuk mengarsipkan pelatihan, pendampingan, dan kegiatan lapangan yang sudah mendapat izin publikasi.',null,null);
-
-const settings = [
-  ['site_name','Banyurejo Livestock Hub',0],['public_contact_whatsapp','',1],['professor_preorder_whatsapp','',1],['commercial_tali_medis','false',0],['commercial_estrus_device','false',0],['google_oauth_enabled','false',0]
+// 6. Real Aksara Field Activities with Local Photos
+const activities = [
+  {
+    id: 'activity-1',
+    group: 'group-sedyo-makmur',
+    slug: 'pemeriksaan-kebuntingan-dan-pengobatan-masal-ternak',
+    title: 'Pemeriksaan Kebuntingan & Pengobatan Masal Ternak di Banyurejo',
+    summary:
+      'Tim dokter hewan dan mahasiswa FKH UGM melakukan pemeriksaan reproduksi, pemberian vitamin, serta pengobatan masal ternak sapi milik anggota Sedyo Makmur dan Sedyo Manunggal.',
+    body:
+      'Program Aksara Peduli FKH UGM secara berkala melaksanakan kunjungan lapangan untuk memastikan kondisi kesehatan reproduksi sapi rakyat di Kalurahan Banyurejo tetap optimal.\n\nPemeriksaan dilakukan menyeluruh mulai dari evaluasi skor kondisi tubuh (BCS), pemeriksaan USG kebuntingan, hingga pemberian vitamin dan obat cacing. Selain penanganan medis, tim mendampingi kader peternak dalam pencatatan riwayat kesehatan setiap pedet, pejantan, dan indukan secara transparan.',
+    img: '/images/aksara/pedet-sapi.jpg',
+    caption: 'Tim FKH UGM bersama peternak saat pengobatan masal dan pemeriksaan ternak di Banyurejo.',
+    gallery: JSON.stringify(['/images/aksara/pejantan-sapi.jpg', '/images/aksara/kegiatan-usg.jpg', '/images/aksara/indukan-sapi.jpg']),
+    date: '2026-11-21',
+  },
+  {
+    id: 'activity-2',
+    group: 'group-sedyo-makmur',
+    slug: 'pelatihan-pembuatan-pakan-complete-feed-ruminansia',
+    title: 'Pelatihan Pembuatan Pakan Complete Feed Ruminansia',
+    summary:
+      'Praktik formulasi ransum pakan komplit seimbang berbasis hijauan dan konsentrat lokal untuk meningkatkan efisiensi penggemukan sapi potong.',
+    body:
+      'Bersama tim nutrisi ternak FKH UGM, peternak Sedyo Makmur (Nglengsi Wetan) dan Sedyo Manunggal (Nglengsi Kulon) mempraktikkan langsung pencampuran bahan pakan lokal menjadi Complete Feed siap pakai.\n\nDengan komposisi nutrisi yang terukur, peternak dapat menekan biaya pakan harian sekaligus menjaga stabilitas pertambahan bobot badan ternak sepanjang musim kemarau maupun penghujan.',
+    img: '/images/aksara/complete-feed.jpg',
+    caption: 'Praktik pembuatan dan pengemasan Complete Feed bersama peternak mitra.',
+    gallery: JSON.stringify(['/images/aksara/sedyo-makmur.jpg', '/images/aksara/kegiatan-sosialisasi.jpg']),
+    date: '2026-11-22',
+  },
+  {
+    id: 'activity-3',
+    group: 'group-sedyo-manunggal',
+    slug: 'pelatihan-alat-deteksi-estrus-dan-tali-medis-distokia',
+    title: 'Pelatihan Penggunaan Alat Deteksi Estrus & Tali Medis Distokia',
+    summary:
+      'Simulasi operasional kamera deteksi estrus (Paten IDS000008279) serta SOP keamanan penggunaan Tali Medis Distokia (Paten IDP000089008 B) bagi kader peternak.',
+    body:
+      'Hilirisasi riset FKH UGM diwujudkan melalui pelatihan langsung penggunaan perangkat bantu deteksi estrus dan inseminasi buatan serta Tali Medis Penanganan Distokia.\n\nKader peternak dibekali pemahaman standar operasional prosedur (SOP) dan batasan kewenangan tindakan lapangan agar penerapan teknologi tepat guna tetap aman bagi induk dan pedet.',
+    img: '/images/aksara/inseminator.jpg',
+    caption: 'Aplikasi lapangan perangkat deteksi estrus dan pelatihan SOP Tali Medis FKH UGM.',
+    gallery: JSON.stringify(['/images/aksara/tali-medis.jpg', '/images/aksara/kegiatan-sinkronisasi.jpg']),
+    date: '2026-12-05',
+  },
+  {
+    id: 'activity-4',
+    group: 'group-sedyo-manunggal',
+    slug: 'sosialisasi-manajemen-kesehatan-dan-reproduksi-sapi',
+    title: 'Sosialisasi & Kaderisasi Manajemen Kesehatan Reproduksi Sapi',
+    summary:
+      'Diskusi malam dan pembekalan kader peternak terkait manajemen kandang, deteksi birahi, sinkronisasi estrus, dan pemasaran digital ternak.',
+    body:
+      'Kegiatan sosialisasi mempertemukan dosen pembimbing, mahasiswa Aksara Peduli FKH UGM, serta anggota Kelompok Ternak Sedyo Makmur dan Sedyo Manunggal.\n\nForum ini menjadi ruang kolaborasi untuk memetakan tantangan peternakan rakyat sekaligus mengenalkan platform Banyurejo Livestock Hub sebagai kanal pemasaran digital yang transparan.',
+    img: '/images/aksara/kegiatan-sosialisasi.jpg',
+    caption: 'Sesi sosialisasi manajemen kesehatan dan reproduksi sapi bersama peternak Banyurejo.',
+    gallery: JSON.stringify(['/images/aksara/sedyo-manunggal.jpg', '/images/aksara/hero-aksara.jpg']),
+    date: '2026-11-30',
+  },
 ];
-const insSetting = db.prepare(`INSERT OR IGNORE INTO system_settings (setting_key,setting_value,is_sensitive) VALUES (?,?,?)`);
-settings.forEach(s=>insSetting.run(...s));
-console.log('Seed complete. Demo accounts:');
-console.log(`Admin: ${adminEmail} / ${process.env.DEFAULT_ADMIN_PASSWORD || 'DemoAdmin123!'}`);
-console.log(`Seller: ${sellerEmail} / ${process.env.DEFAULT_SELLER_PASSWORD || 'DemoSeller123!'}`);
-console.log('Super admin: root@banyurejo.local / DemoRoot123!');
-console.log('Pending seller: pending@banyurejo.local / DemoPending123!');
+
+const upsertActivity = db.prepare(`
+  INSERT INTO activities (id, partner_group_id, slug, title_id, title_en, summary_id, summary_en, body_id, image_url, image_caption, gallery_urls_json, event_date, is_published)
+  VALUES (@id, @group, @slug, @title, @title, @summary, @summary, @body, @img, @caption, @gallery, @date, 1)
+  ON CONFLICT(id) DO UPDATE SET
+    partner_group_id=excluded.partner_group_id, slug=excluded.slug,
+    title_id=excluded.title_id, summary_id=excluded.summary_id, body_id=excluded.body_id,
+    image_url=excluded.image_url, image_caption=excluded.image_caption,
+    gallery_urls_json=excluded.gallery_urls_json, event_date=excluded.event_date, is_published=1
+`);
+for (const a of activities) upsertActivity.run(a);
+
+// 7. System Settings
+const insSetting = db.prepare(`INSERT OR IGNORE INTO system_settings (setting_key, setting_value, is_sensitive) VALUES (?, ?, ?)`);
+[
+  ['site_name', 'Banyurejo Livestock Hub', 0],
+  ['public_contact_whatsapp', '+6281129004410', 1],
+  ['professor_preorder_whatsapp', '+6281129004410', 1],
+  ['commercial_tali_medis', 'false', 0],
+  ['commercial_estrus_device', 'false', 0],
+  ['google_oauth_enabled', 'false', 0],
+].forEach((s) => insSetting.run(...s));
+
+console.log('Seed selesai! Akun demo:');
+console.log(`Super Admin : root@banyurejo.local / DemoRoot123!`);
+console.log(`Admin       : ${adminEmail} / ${process.env.DEFAULT_ADMIN_PASSWORD || 'DemoAdmin123!'}`);
+console.log(`Seller 1    : ${sellerEmail} / ${process.env.DEFAULT_SELLER_PASSWORD || 'DemoSeller123!'}`);
+console.log(`Seller 2    : pending@banyurejo.local / DemoPending123!`);

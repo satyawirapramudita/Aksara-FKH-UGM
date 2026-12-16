@@ -18,12 +18,12 @@ CREATE TABLE IF NOT EXISTS partner_groups (
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
-  email TEXT NOT NULL UNIQUE,
+  email TEXT UNIQUE,
   google_subject TEXT UNIQUE,
   password_hash TEXT NOT NULL,
   display_name TEXT NOT NULL,
-  role TEXT NOT NULL CHECK(role IN ('pending_seller','seller','admin','super_admin')) DEFAULT 'pending_seller',
-  account_status TEXT NOT NULL CHECK(account_status IN ('pending','active','suspended','rejected','revoked')) DEFAULT 'pending',
+  role TEXT NOT NULL CHECK(role IN ('pending_seller','seller','admin','super_admin')) DEFAULT 'seller',
+  account_status TEXT NOT NULL CHECK(account_status IN ('pending','active','suspended','rejected','revoked')) DEFAULT 'active',
   preferred_locale TEXT NOT NULL DEFAULT 'id',
   partner_group_id TEXT REFERENCES partner_groups(id),
   whatsapp_number TEXT,
@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS owner_profiles (
   barn_patch_reference TEXT,
   consent_status TEXT NOT NULL DEFAULT 'pending' CHECK(consent_status IN ('pending','granted','revoked')),
   verification_status TEXT NOT NULL DEFAULT 'pending' CHECK(verification_status IN ('pending','verified','rejected')),
+  contact_seller_id TEXT REFERENCES users(id),
   created_by TEXT REFERENCES users(id),
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -154,6 +155,8 @@ CREATE TABLE IF NOT EXISTS activities (
   summary_en TEXT NOT NULL DEFAULT '',
   body_id TEXT NOT NULL DEFAULT '',
   image_url TEXT,
+  image_caption TEXT NOT NULL DEFAULT '',
+  gallery_urls_json TEXT NOT NULL DEFAULT '[]',
   event_date TEXT,
   is_published INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -177,6 +180,7 @@ CREATE TABLE IF NOT EXISTS cms_pages (
   title_en TEXT NOT NULL DEFAULT '',
   body_id TEXT NOT NULL DEFAULT '',
   body_en TEXT NOT NULL DEFAULT '',
+  is_visible INTEGER NOT NULL DEFAULT 1,
   updated_by TEXT REFERENCES users(id),
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

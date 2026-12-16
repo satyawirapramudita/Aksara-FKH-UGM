@@ -25,7 +25,11 @@ flowchart TD
 
 ## Repository layers
 
-- `app/[locale]`: public pages and bilingual routes.
+- `app/[locale]`: public pages (**Bahasa Indonesia only** via `/id`; non-Indonesian locales redirect to `/id`) organized into 4 primary sections:
+  - **Home** (`/[locale]`): Aksara (Tim, Tujuan, Riset, Kolaborasi).
+  - **Kolaborator** (`/[locale]/partners`): Sedyo Makmur & Sedyo Manunggal.
+  - **Kegiatan** (`/[locale]/activities`): Dokumentasi kegiatan Aksara.
+  - **Produk** (`/[locale]/products`): Pedet (termasuk Pejantan & Indukan), Pakan (`Complete Feed`), Inseminator (`Alat Deteksi Estrus & IB`), dan Tali Medis.
 - `app/seller`: authenticated farmer workflow.
 - `app/admin`: admin and super-admin workspace.
 - `app/api`: server-side API endpoints; authorization and validation happen here.
@@ -41,32 +45,31 @@ flowchart TD
 | Role | Capability |
 |---|---|
 | `visitor` | Public pages, browse and outbound actions. No account required. |
-| `pending_seller` | Can log in only to onboarding/pending state; cannot mutate listings. |
-| `seller` | Can manage own listings within assigned partner group, submit revisions, and update availability for allowed category statuses. |
-| `admin` | Seller authorization, content review, CMS, analytics, health. Cannot update protected commercial settings. |
-| `super_admin` | All admin capabilities plus protected contacts and research-product commercialization settings. |
+| `seller` | New seller accounts are active immediately upon registration (no admin approval gate). Can manage own livestock listings (**Pedet**, **Pejantan**, **Indukan**) within assigned partner group and toggle availability. |
+| `admin` | Seller management, product governance (post-publish livestock + admin products), analytics, health. Cannot access CMS, Activities CRUD, or protected commercial settings. |
+| `super_admin` | All `admin` capabilities **plus** exclusive access to **CMS visibility control** (show/hide 6 public page keys; text content edits are hardcoded in source), CRUD for **Activities (Kegiatan)** articles (`/admin/activities`), protected contacts, and research-product commercialization settings. |
 
 Authorization is enforced server-side in route handlers and protected server components. SQLite does not provide PostgreSQL Row-Level Security; do not expose SQLite to clients or rely on frontend checks for permissions.
 
 ## Data flows
 
-### Seller listing
+### Seller listing (Pedet, Pejantan, Indukan — Direct Publish + Admin Governance)
 
-1. Seller registers and provides an Indonesian WhatsApp number and partner group.
-2. Admin verifies the number and approves the seller account.
-3. Seller creates a cattle or complete-feed listing in Bahasa Indonesia.
+1. Seller registers with name, Indonesian WhatsApp number (required), optional email, and partner group; account is immediately active (`seller`, `active`) with no admin approval wait, and seller can log in directly using WhatsApp number (or email if provided).
+2. Admin retains post-registration governance (can adjust partner group or suspend/revoke accounts if needed).
+3. Active seller creates or updates a livestock listing (**Pedet**, **Pejantan**, or **Indukan**) via the 3-step form in Bahasa Indonesia (contact defaults automatically to the seller account).
 4. Images are checked, resized, and converted to WebP by Sharp.
-5. A new listing or revision is stored as `pending_review`; it is not publicly visible.
-6. Admin reviews the content and can generate English translation if Gemini is configured. Manual editing remains available.
-7. Approval publishes the reviewed data; rejection/revision requests remain private.
-8. Seller may change availability using the restricted category-specific toggle.
+5. New livestock listings (**Pedet**, **Pejantan**, **Indukan**) and updates publish **directly (`published`, `public_visibility = 1`)** to the homepage and catalog without blocking on admin review, while still recording a revision snapshot (`product_revisions`) and `audit_logs` entry.
+6. **Admin retains full post-publish management**: admins can edit copy/specs, generate/review English translations, toggle availability, or archive/unpublish any livestock listing at any time.
+7. Non-livestock categories (`complete-feed`, `tali-medis`, `alat-deteksi-estrus-ib`) are managed exclusively by admins.
+8. Seller may toggle livestock availability (`available` / `sold`) at any time with confirmation.
 
-### Livestock-owner contact
+### Livestock-owner contact (Self or Other Active Seller as Contact Person)
 
-1. Seller submits true owner identity, WhatsApp, and records consent.
-2. Admin reviews the listing and separately confirms owner contact verification.
-3. Public product response only exposes owner name/group, not the raw phone number.
-4. A server-side redirect endpoint checks publication, availability, consent, and verification before redirecting to `wa.me`.
+1. By default, a seller's livestock listing uses the logged-in seller's own account (`users.display_name` & `users.whatsapp_number`) as Contact Person.
+2. Optionally, the seller can select **"Pilih Seller Lain sebagai Contact Person"**, which opens an authenticated search bar (`GET /api/seller/contacts?q=...`) querying active `seller` accounts from the database (returning `id`, `displayName`, `partnerGroupName`, and masked WhatsApp number; raw numbers are resolved server-side only).
+3. On submit (`POST /api/products` or `PUT /api/products/[id]`), the server validates the selected `contactSellerId`, records `owner_profiles.contact_seller_id` along with resolved name/WhatsApp and consent status, and logs an audit entry. Whenever a seller updates their account profile (`PATCH /api/seller/profile`), the updated name and WhatsApp number **automatically cascade** to all listings referencing that account as Contact Person.
+4. Public product responses only expose the Contact Person's display name and partner group, never the raw phone number; `/api/outbound/owner/[productId]` redirects to `wa.me` server-side.
 
 ### Research innovation commercialization
 

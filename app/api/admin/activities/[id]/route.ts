@@ -1,0 +1,101 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { requireRole } from '@/lib/auth';
+import { getDb, audit } from '@/lib/db';
+import { activitySchema } from '../route';
+
+/**
+ * PUT /api/admin/activities/[id]
+ * Super Admin only: updates an existing activity article.
+ */
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const user = await requireRole(['super_admin']);
+  if (!user) {
+    return NextResponse.json({ error: 'Akses ditolak. Hanya Super Admin yang dapat mengedit artikel kegiatan.' }, { status: 403 });
+  }
+
+  try {
+    const { id } = await params;
+    const d = activitySchema.parse(await req.json());
+    const db = getDb();
+
+    const existing = db.prepare(`SELECT id FROM activities WHERE id=?`).get(id);
+    if (!existing) {
+      return NextResponse.json({ error: 'Artikel kegiatan tidak ditemukan.' }, { status: 404 });
+    }
+
+    if (d.partnerGroupId) {
+      const grp = db.prepare(`SELECT id FROM partner_groups WHERE id=?`).get(d.partnerGroupId);
+      if (!grp) {
+        return NextResponse.json({ error: 'Kelompok mitra tidak ditemukan.' }, { status: 400 });
+      }
+    }
+
+    db.prepare(
+      `UPDATE activities
+       SET partner_group_id = ?,
+           title_id = ?,
+           title_en = ?,
+           summary_id = ?,
+           summary_en = ?,
+           body_id = ?,
+           image_url = ?,
+           image_caption = ?,
+           gallery_urls_json = ?,
+           event_date = ?,
+           is_published = ?
+       WHERE id = ?`
+    ).run(
+      d.partnerGroupId || null,
+      d.titleId,
+      d.titleEn || '',
+      d.summaryId,
+      d.summaryEn || '',
+      d.bodyId || '',
+      d.imageUrl || null,
+      d.imageCaption || '',
+      JSON.stringify(d.galleryUrls || []),
+      d.eventDate || null,
+      d.isPublished ? 1 : 0,
+      id
+    );
+
+    audit(user.id, 'activity.updated', 'activity', id, { titleId: d.titleId, isPublished: d.isPublished });
+    return NextResponse.json({ ok: true, id });
+  } catch (err: any) {
+    if (err?.issues?.[0]?.message) {
+      return NextResponse.json({ error: err.issues[0].message }, { status: 400 });
+    }
+    console.error('[PUT /api/admin/activities/[id]] Failed to update activity:', err);
+    return NextResponse.json({ error: 'Gagal memperbarui artikel kegiatan.' }, { status: 500 });
+  }
+}
+
+/**
+ * DELETE /api/admin/activities/[id]
+ * Super Admin only: deletes an activity article permanently.
+ */
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const user = await requireRole(['super_admin']);
+  if (!user) {
+    return NextResponse.json({ error: 'Akses ditolak. Hanya Super Admin yang dapat menghapus artikel kegiatan.' }, { status: 403 });
+  }
+
+  try {
+    const { id } = await params;
+    const db = getDb();
+
+    const existing = db.prepare(`SELECT id, title_id FROM activities WHERE id=?`).get(id) as
+      | { id: string; title_id: string }
+      | undefined;
+    if (!existing) {
+      return NextResponse.json({ error: 'Artikel kegiatan tidak ditemukan.' }, { status: 404 });
+    }
+
+    db.prepare(`DELETE FROM activities WHERE id=?`).run(id);
+    audit(user.id, 'activity.deleted', 'activity', id, { titleId: existing.title_id });
+    return NextResponse.json({ ok: true, id });
+  } catch (err) {
+    console.error('[DELETE /api/admin/activities/[id]] Failed to delete activity:', err);
+    return NextResponse.json({ error: 'Gagal menghapus artikel kegiatan.' }, { status: 500 });
+  }
+}

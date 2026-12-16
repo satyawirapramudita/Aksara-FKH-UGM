@@ -1,217 +1,160 @@
-# Banyurejo Livestock Hub
+# Banyurejo Livestock Hub — Aksara Peduli FKH UGM
 
-Aplikasi web untuk showcase penelitian Aksara Peduli FKH UGM dan pemasaran digital produk kelompok ternak Sedyo Makmur serta Sedyo Manunggal.
+Aplikasi web responsif (**Mobile-First & Desktop**) untuk etalase informasi program **Aksara Peduli FKH UGM**, dokumentasi kegiatan lapangan, dan katalog pemasaran digital produk **Kelompok Ternak Sedyo Makmur (Padukuhan Nglengsi Wetan)** serta **Kelompok Ternak Sedyo Manunggal (Padukuhan Nglengsi Kulon)**, Kalurahan Banyurejo, Tempel, Sleman.
 
-> **Status:** MVP source package / local development. Paket ini berisi frontend Next.js, API backend, skema database SQLite, seed data, serta dokumentasi. Integrasi Google OAuth, Gemini, dan Cloudflare R2 bersifat opsional dan memerlukan konfigurasi kredensial milik pengelola. Aplikasi belum diklaim sebagai sistem produksi yang sudah diaudit atau bebas bug.
+> **Bahasa:** Proyek ini secara eksplisit hanya menggunakan **Bahasa Indonesia** (`/id`). Rute non-`/id` otomatis diarahkan ke `/id`.
 
-## 1. Gambaran fitur
+---
 
-### Website publik
-- Beranda bergaya editorial agriculture mengikuti hasil Google Stitch.
-- Bahasa Indonesia dan English melalui `/id` dan `/en`.
-- Profil Program Aksara Peduli, tim, kelompok mitra, inovasi, kegiatan, kontak, dan privasi.
-- Katalog produk dengan pencarian, filter kategori/kelompok/status, detail Pedet/Sapi dan Complete Feed.
-- Detail inovasi Tali Medis dan Alat Bantu Deteksi Estrus & IB.
-- Tautan WhatsApp pemilik, Shopee, Tokopedia, dan pre-order melalui endpoint redirect yang mencatat klik.
-- Halaman publik tidak menyediakan keranjang, checkout, pembayaran, atau perhitungan pengiriman.
+## 1. Gambaran Fitur & Peran Pengguna
 
-### Portal penjual
-- Registrasi email/kata sandi dengan nomor WhatsApp aktif dan pilihan kelompok.
-- Login menggunakan email atau WhatsApp yang sudah diverifikasi admin.
-- Google OAuth opsional; akun Google baru melengkapi WhatsApp dan kelompok pada halaman onboarding.
-- Status akun menunggu persetujuan admin.
-- Listing Pedet/Sapi atau Complete Feed melalui formulir bertahap.
-- Draft lokal, pratinjau foto, kompresi gambar menjadi WebP, dan upload.
-- Listing baru dan revisi konten masuk antrean moderasi.
-- Toggle satu sentuhan `Tersedia` / `Terjual` atau `Stok Habis` tanpa review ulang.
-- Informasi owner/contact disimpan terpisah; kontak ternak tidak aktif sebelum admin memverifikasi persetujuan dan detail pemilik.
+### A. Public Website (4 Menu Utama — Tanpa Login)
+1. **Home (`/id`)**
+   - Profil **Aksara Peduli FKH UGM** (Tim, Tujuan, Riset, Kolaborasi, dan kontribusi **SDGs: SDG 2 & SDG 8**).
+   - **Mobile Swipe Carousel** (geser kiri/kanan) untuk 4 kategori produk utama.
+   - **UX-First Empty State**: Jika Super Admin menyembunyikan seluruh blok konten CMS, halaman utama menampilkan sambutan hangat & kartu akses cepat (tanpa pesan teknis "sedang disembunyikan").
+2. **Kolaborator (`/id/partners`)**
+   - Profil **Kelompok Ternak Sedyo Makmur** (Padukuhan Nglengsi Wetan) dan **Kelompok Ternak Sedyo Manunggal** (Padukuhan Nglengsi Kulon).
+3. **Kegiatan (`/id/activities` & `/id/activities/[slug]`)**
+   - Dokumentasi kegiatan lapangan Aksara FKH UGM.
+   - Halaman **Detail Kegiatan (Template Artikel)**: Judul, Foto Utama + Caption, Ringkasan, Isi Artikel, dan Galeri Foto (tanpa Badge Kategori, Metadata, maupun Kartu Informasi Kegiatan).
+4. **Produk (`/id/products` & `/id/products/[slug]`)**
+   - **Layout Mobile 2 Kolom Padat** + **Pop-up Filter Bottom-Sheet** (Kategori, Kelompok Mitra, Jenis Kelamin Sapi, Rentang Umur & Bobot, Ketersediaan).
+   - Saat opsi **Semua Kategori** terpilih: **Produk Non-Sapi (Pakan, Inseminator, Tali Medis)** tampil di atas, dipisahkan oleh **page-break** dari **Produk Ternak Sapi Hidup (Pedet, Pejantan, Indukan)** di bawah.
+   - **Halaman Detail Produk**:
+     - *Ternak Sapi*: Galeri foto, grid spesifikasi 2×2 (Identitas, Jenis Kelamin, Umur, Bobot), Riwayat Kesehatan & Reproduksi (opsional), Kartu Kontak Penanggung Jawab (Peternak / Admin), dan tombol **Hubungi via WhatsApp**.
+     - *Pakan & Inovasi (Non-Sapi)*: Galeri foto, Harga + Satuan (mis. `/ karung`) atau status **Showcase Riset**, Deskripsi & Spesifikasi, tautan **Shopee / Tokopedia**, dan **Konsultasi via Admin FKH UGM**.
 
-### Portal admin
-- Ringkasan akun, produk, review, kunjungan, dan klik keluar.
-- Persetujuan/penolakan/penangguhan akun penjual dan penetapan kelompok.
-- Verifikasi WhatsApp penjual secara manual.
-- Antrean moderasi produk, permintaan revisi, persetujuan, dan penolakan.
-- Form review bilingual; terjemahan ID → EN melalui Gemini jika API key tersedia, atau edit manual.
-- CMS untuk konten `about-program`, `sedyo-makmur`, `sedyo-manunggal`, `banyurejo`, `research`, dan `contact`.
-- Pengaturan kontak dan status komersialisasi yang hanya dapat diubah super-admin serta membutuhkan referensi persetujuan tertulis.
-- Analitik page view, unique visitor (berdasarkan ID anonim yang di-hash server), product-detail views, outbound click, dan status database/storage/integrasi.
+### B. Seller Portal (`/seller/*` — Peternak Mitra)
+- **Registrasi Langsung Aktif**: Daftar menggunakan **Nomor WhatsApp aktif** & kata sandi (**Email bersifat opsional**), langsung aktif tanpa menunggu persetujuan admin.
+- **Khusus Ternak Sapi (Pedet, Pejantan, Indukan)**: Peternak hanya dapat mengelola 3 kategori sapi; kategori Pakan, Inseminator, dan Tali Medis hanya dapat dikelola Admin.
+- **Alur Tambah & Edit 3-Step Card**:
+  1. *Step 1/3*: Kategori (`Pedet` / `Pejantan` / `Indukan`), Identitas Ternak, Umur, Bobot, Jenis Kelamin.
+  2. *Step 2/3*: Riwayat Kesehatan & Reproduksi (opsional).
+  3. *Step 3/3*: Unggah Foto (maks. 5 foto, preview langsung + konfirmasi hapus `×`, kompresi WebP), Harga Penawaran (opsional), dan **Contact Person** (otomatis menggunakan profil akun sendiri, atau cari & pilih **akun peternak lain / Admin FKH UGM** dari database).
+- **Langsung Tayang (Direct Publish)**: Pengajuan dan perubahan listing sapi langsung tayang di katalog publik tanpa antrean verifikasi admin, namun tetap dapat dikelola Admin.
+- **Sinkronisasi Kontak Otomatis**: Perubahan nama/nomor WhatsApp pada profil akun otomatis memperbarui kontak pada seluruh listing terkait.
+- Toggle status cepat `Tersedia` ↔ `Terjual` dan aksi `Hapus Ternak` dengan konfirmasi.
 
-## 2. Teknologi
+### C. Admin Portal (`/admin/*` — Role `admin`)
+- **Ringkasan Dashboard (`/admin/dashboard`)**: Metrik akun, produk, kunjungan, dan klik keluar.
+- **Kelola Produk (`/admin/reviews` & `/api/products`)**:
+  - Mengelola **Produk Non-Sapi** (`Pakan / Complete Feed`, `Inseminator`, `Tali Medis`) dengan field lengkap 1:1 terhadap Detail Produk: Kategori, Status Penayangan (`Tersedia / Komersial` vs `Showcase Riset`), Nama, Harga & Satuan, Deskripsi & Spesifikasi, Tautan Shopee/Tokopedia (HTTPS allowlist), dan Foto Produk.
+  - Membantu menambahkan & mengedit **Produk Ternak Sapi** (alur 3-step sama dengan Seller Portal) dengan memilih **Akun Penjual atau Akun Admin** sebagai Contact Person.
+- **Kelola Akun Penjual (`/admin/sellers`)**:
+  - **Pencarian Nama Penjual** secara real-time.
+  - **Tambah Akun Penjual Baru** (`POST /api/admin/sellers`).
+  - **Edit Akun Penjual** (`PUT /api/admin/sellers/[id]`): ubah nama, nomor WhatsApp, email (opsional), **kelompok ternak**, dan status (`Aktif` / `Suspend` / `Revoke`) dengan sinkronisasi otomatis ke seluruh listing terkait.
+- **Analitik & Kesehatan Sistem (`/admin/analytics`, `/admin/health`)**: Statistik kunjungan, klik WhatsApp/marketplace, dan status database/storage.
+- *Catatan:* Admin biasa **tidak** memiliki akses ke menu CMS maupun CRUD Artikel Kegiatan.
 
-- Next.js 15 App Router + React 19 + TypeScript
-- Tailwind CSS 3 + custom CSS design tokens
-- Backend: Next.js Route Handlers
-- Database local-first: SQLite melalui `better-sqlite3`
-- Authentication: password hash bcryptjs + JWT session cookie (jose)
-- Validation: Zod
-- Image processing: Sharp → WebP
-- Optional object storage: Cloudflare R2 (S3-compatible)
-- Optional translation: Google Gemini API
-- Optional login provider: Google OAuth 2.0
+### D. Super Admin Portal (Role `super_admin` — Eksklusif)
+Selain seluruh hak akses Admin, Super Admin memiliki akses eksklusif ke:
+- **Kelola Kegiatan (`/admin/activities`)**: Tambah, edit, publikasikan/sembunyikan, dan hapus artikel dokumentasi kegiatan (field 1:1 dengan Template Artikel publik).
+- **CMS Visibilitas & Status Paten (`/admin/cms`)**:
+  - Mengatur **tampil/sembunyi (Show/Hide)** untuk 6 kunci halaman (`about-program`, `sedyo-makmur`, `sedyo-manunggal`, `banyurejo`, `research`, `contact`). Perubahan isi teks halaman dilakukan melalui *hardcode edit* di source code.
+  - Aktivasi/nonaktivasi status komersialisasi produk paten (**Tali Medis IDP000089008 B** & **Alat Deteksi Estrus IDS000008279**).
 
-### Catatan deployment
-SQLite cocok untuk pengembangan lokal, demonstrasi, dan deployment satu instance dengan disk persisten. Untuk banyak instance, trafik tinggi, atau kebutuhan availability yang lebih kuat, migrasikan persistence ke PostgreSQL (misalnya Supabase) dan terapkan Row-Level Security berdasarkan `database/POSTGRES_RLS_REFERENCE.sql`. RLS PostgreSQL tersebut adalah referensi migrasi, **bukan** kebijakan yang sedang dieksekusi oleh adapter SQLite lokal.
+---
 
-## 3. Persyaratan lokal
+## 2. Teknologi & Keamanan
 
+- **Framework**: Next.js 15 App Router + React 19 + TypeScript
+- **Styling**: Tailwind CSS 3 + custom design tokens (`Plus Jakarta Sans`)
+- **Database**: SQLite (`better-sqlite3`, WAL mode, foreign keys ON) dengan skema di `database/schema.sql` dan migrasi idempoten di `lib/db.ts`
+- **Keamanan (Security by Design)**:
+  - Autentikasi JWT cookie (`jose`) + hashing kata sandi `bcryptjs`
+  - Otorisasi berbasis peran (`requireRole`) di setiap endpoint API (`seller`, `admin`, `super_admin`)
+  - Validasi input ketat menggunakan `Zod` + allowlist HTTPS untuk URL Shopee/Tokopedia
+  - Seluruh query database menggunakan *prepared statements* (parameterized SQL)
+  - Pencatatan otomatis ke `audit_logs` untuk setiap operasi sensitif Admin/Super Admin
+  - Rahasia/kredensial hanya dibaca dari environment variable (`.env.local`)
+
+---
+
+## 3. Menjalankan Proyek Secara Lokal
+
+### Prasyarat
 - Node.js 20.11+ (disarankan Node.js 22 LTS)
 - npm 10+
-- Git (opsional)
-- Build tools native bila `better-sqlite3` tidak memperoleh prebuilt binary untuk sistem operasi yang dipakai.
 
-## 4. Menjalankan aplikasi
-
-Di folder proyek:
-
-```bash
-cp .env.example .env.local
-```
-
-Windows PowerShell:
+### Langkah Instalasi
 
 ```powershell
+# 1. Salin file environment
 Copy-Item .env.example .env.local
-```
+# Edit .env.local dan isi JWT_SECRET (minimal 32 karakter acak)
 
-Edit `.env.local`. Minimal, isi `JWT_SECRET` dengan secret acak panjang (minimal 32 karakter), misalnya hasil `openssl rand -base64 48`.
-
-Pada Windows, kamu juga dapat menjalankan `setup.ps1` dari PowerShell (perintahnya setara dengan langkah berikut). Pada macOS/Linux, gunakan `./setup.sh`.
-
-Kemudian:
-
-```bash
+# 2. Install dependency
 npm install
+
+# 3. Inisialisasi database & isi data demo
 npm run db:init
 npm run db:seed
+
+# 4. Jalankan development server
 npm run dev
 ```
 
-Buka `http://localhost:3000`.
+Buka **`http://localhost:3000`** (otomatis diarahkan ke `/id`).
 
-`database/banyurejo.sqlite` disertakan sebagai database awal berisi skema, kelompok mitra, kategori, dan pengaturan dasar. `npm run db:seed` menambahkan akun demo, dua listing contoh (pedet/feed) yang diberi penanda DEMO, dua entri showcase teknologi penelitian, foto ilustrasi, dan satu aktivitas contoh. Data listing DEMO bukan stok aktual; dua entri teknologi adalah showcase riset dan tidak dapat dibeli/pre-order sebelum persetujuan komersialisasi diaktifkan super-admin.
+---
 
-### Akun demo setelah `npm run db:seed`
+## 4. Daftar URL Portal & Akun Demo
 
-| Role | Login | Password |
-|---|---|---|
-| Admin | `admin@banyurejo.local` | `DemoAdmin123!` |
-| Super Admin | `root@banyurejo.local` | `DemoRoot123!` |
-| Seller | `seller@banyurejo.local` | `DemoSeller123!` |
-| Pending Seller | `pending@banyurejo.local` | `DemoPending123!` |
+### Peta Akses URL (`http://localhost:3000`)
 
-Akun demo hanya untuk local development. Hapus atau ganti password akun demo sebelum deployment yang dapat diakses publik. Untuk mencoba login dengan nomor WhatsApp, admin perlu lebih dahulu menambahkan/memverifikasi nomor akun melalui halaman Verifikasi Penjual.
+| Portal | URL Utama |
+| :--- | :--- |
+| **Public Website** | `/id` • `/id/partners` • `/id/activities` • `/id/products` |
+| **Login & Daftar** | `/auth/login` • `/auth/register` |
+| **Seller Portal** | `/seller/dashboard` • `/seller/products` • `/seller/products/new` • `/seller/profile` |
+| **Admin Portal** | `/admin/dashboard` • `/admin/sellers` • `/admin/reviews` • `/admin/analytics` • `/admin/health` |
+| **Super Admin (Eksklusif)** | `/admin/activities` • `/admin/cms` |
 
-## 5. Environment variables
+### Akun Demo (Hasil `npm run db:seed`)
 
-| Variable | Required | Fungsi |
-|---|---:|---|
-| `DATABASE_PATH` | Tidak | Lokasi file SQLite. Default `./database/banyurejo.sqlite`. |
-| `JWT_SECRET` | Wajib untuk deployment | Secret penandatangan cookie session. Jangan gunakan fallback development pada production. |
-| `APP_URL` | Disarankan | Origin publik untuk URL OAuth dan redirect. |
-| `DEFAULT_ADMIN_EMAIL` | Tidak | Email akun admin demo yang dibuat oleh seed. |
-| `DEFAULT_ADMIN_PASSWORD` | Tidak | Password akun admin demo. Ubah sebelum menjalankan seed pada environment non-demo. |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Opsional | Google OAuth 2.0. Redirect URI: `${APP_URL}/api/auth/google/callback`. |
-| `GEMINI_API_KEY` | Opsional | AI translation di admin review. Tanpa key, terjemahan diisi manual. |
-| `GEMINI_MODEL` | Opsional | Default `gemini-2.0-flash`. Sesuaikan model yang tersedia pada akun/proyek. |
-| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL` | Opsional | Cloudflare R2. Jika tidak lengkap, upload disimpan di `public/uploads`. |
+| Peran | Email | WhatsApp | Kata Sandi |
+| :--- | :--- | :--- | :--- |
+| **Super Admin** | `root@banyurejo.local` | `+6281129004411` | `DemoRoot123!` |
+| **Admin** | `admin@banyurejo.local` | `+6281129004410` | `DemoAdmin123!` |
+| **Penjual (Sedyo Makmur)** | `seller@banyurejo.local` | `+6281234567890` | `DemoSeller123!` |
+| **Penjual (Sedyo Manunggal)** | `pending@banyurejo.local` | `+6281398765432` | `DemoPending123!` |
 
-WhatsApp OTP provider tidak dipasang. Verifikasi nomor dilakukan manual oleh admin; login dengan nomor hanya aktif setelah flag verifikasi di database dinyalakan oleh admin.
+> **Peringatan Keamanan:** Hapus atau ubah kata sandi seluruh akun demo dan ganti `JWT_SECRET` sebelum deployment ke produksi.
 
-## 6. Perintah pengembangan
+---
+
+## 5. Perintah Pengembangan
 
 ```bash
-npm run dev        # development server
-npm run typecheck  # TypeScript type check (setelah dependency terpasang)
-npm run build      # production build
-npm run start      # production server lokal
-npm run db:init    # inisialisasi/upgrade skema SQLite
-npm run db:seed    # seed idempotent untuk akun dan data demonstrasi
-npm run db:reset   # reset file database lokal dan seed ulang
+npm run dev        # Menjalankan Next.js development server
+npm run typecheck  # Pemeriksaan tipe TypeScript (tsc --noEmit)
+npm run build      # Build produksi
+npm run start      # Menjalankan server produksi lokal
+npm run db:init    # Inisialisasi / migrasi skema SQLite
+npm run db:seed    # Mengisi data & akun demo (idempoten)
+npm run db:reset   # Reset database lokal dan seed ulang (khusus lokal)
 ```
 
-Jangan menjalankan `db:reset` pada database yang sudah berisi data penting. Script ini dimaksudkan untuk local demo dan akan mengganti database lokal.
+---
 
-## 7. Peta route
+## 6. Environment Variables
 
-### Public
-- `/id`, `/en`
-- `/[locale]/products`, `/[locale]/products/[slug]`
-- `/[locale]/program`, `/[locale]/partners`, `/[locale]/partners/[slug]`
-- `/[locale]/research`, `/[locale]/team`, `/[locale]/activities`
-- `/[locale]/contact`, `/[locale]/privacy`
+| Variable | Wajib | Fungsi |
+| :--- | :---: | :--- |
+| `JWT_SECRET` | **Wajib** | Secret penandatangan session cookie (min. 32 karakter acak). |
+| `DATABASE_PATH` | Opsional | Lokasi file SQLite. Default: `./database/banyurejo.sqlite`. |
+| `APP_URL` | Disarankan | Origin publik aplikasi untuk redirect & callback URL. |
+| `DEFAULT_ADMIN_EMAIL` / `DEFAULT_ADMIN_PASSWORD` | Opsional | Kredensial akun admin demo saat menjalankan `db:seed`. |
+| `DEFAULT_SELLER_EMAIL` / `DEFAULT_SELLER_PASSWORD` | Opsional | Kredensial akun seller demo saat menjalankan `db:seed`. |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL` | Opsional | Penyimpanan foto Cloudflare R2 (default menyimpan di `public/uploads`). |
 
-### Auth & seller
-- `/auth/login`, `/auth/register`, `/auth/complete`
-- `/seller/dashboard`, `/seller/products`, `/seller/products/new`
-- `/seller/products/[id]/edit`, `/seller/profile`, `/seller/pending`
+---
 
-### Admin
-- `/admin/dashboard`, `/admin/sellers`, `/admin/reviews`
-- `/admin/cms`, `/admin/analytics`, `/admin/health`
+## 7. Referensi Desain & Dokumentasi
 
-### API (ringkas)
-- `/api/auth/*`, `/api/products`, `/api/products/[id]`, `/api/products/[id]/availability`
-- `/api/admin/*`, `/api/uploads`, `/api/translate`
-- `/api/telemetry/*`, `/api/outbound/*`, `/api/health`
-
-## 8. Kebijakan data dan demo
-
-- Produk demo tidak boleh dipromosikan sebagai stok sungguhan. Ganti foto ilustrasi, judul, deskripsi, bobot, harga, stok, link marketplace, dan status demo hanya setelah dikonfirmasi oleh pengurus.
-- Jumlah anggota dan tahun aktif berasal dari proposal dan diberi catatan perlu konfirmasi kembali.
-- Nomor pemilik ternak hanya ditampilkan setelah persetujuan dan verifikasi admin.
-- Tali Medis dan alat deteksi estrus/IB merupakan showcase penelitian pada konfigurasi awal. Komersialisasi/pre-order default nonaktif dan hanya dapat dibuka super-admin setelah memasukkan referensi persetujuan tertulis.
-- Jangan mempublikasikan rekam medis/reproduksi internal ternak dalam katalog publik. Website MVP ini tidak menggantikan sistem recording internal.
-- Foto yang dipakai sebagai ilustrasi harus diganti dengan foto aktual yang memiliki izin publikasi sebelum launch.
-
-## 9. Keamanan sebelum production
-
-Checklist minimum:
-
-1. Ganti `JWT_SECRET`, password demo, dan semua key.
-2. Hapus akun demo atau buat akun pengelola yang sesungguhnya.
-3. Pakai HTTPS dan domain milik program.
-4. Pakai storage persisten untuk SQLite atau migrasi ke PostgreSQL untuk multi-instance.
-5. Konfigurasikan backup dan uji restore.
-6. Periksa persetujuan publikasi identitas, nomor WhatsApp, foto, merek, paten, dan konten ilmiah.
-7. Validasi semua URL marketplace; gunakan HTTPS dan domain yang diizinkan.
-8. Jalankan pengujian alur lengkap dengan akun seller/admin terpisah.
-9. Tinjau kebijakan privasi dan aturan penyimpanan data dengan penanggung jawab program.
-10. Jangan aktifkan komersialisasi alat penelitian tanpa izin tertulis dari pihak yang berwenang.
-
-## 10. Known limitations / pekerjaan lanjutan
-
-- Google OAuth, Gemini, dan R2 memerlukan credential dan pengujian di environment pemilik. Estimasi lead time pre-order perangkat deteksi diisi oleh super-admin saat aktivasi komersialisasi.
-- Fitur verifikasi WhatsApp saat ini manual; tidak ada pengiriman OTP otomatis.
-- Outbound click merupakan indikator minat, bukan bukti transaksi berhasil. Catatan transaksi aktual harus diperoleh dari pengurus.
-- SQLite tidak menyediakan Row-Level Security seperti PostgreSQL; semua akses data dilindungi melalui pemeriksaan role pada server. Untuk multi-instance, migrasi ke PostgreSQL dan RLS diperlukan.
-- Analitik page view/click merupakan metrik aplikasi dasar; belum mengintegrasikan Google Analytics atau sistem atribusi marketplace.
-- Beberapa halaman publik menggunakan ringkasan konten/foto contoh. Perbarui melalui CMS atau source page setelah konten tervalidasi.
-- CMS menyimpan konten di tabel `cms_pages`; halaman program dan profil mitra membaca key konten yang disediakan. Halaman khusus lain dapat dihubungkan ke key CMS tambahan pada tahap berikutnya.
-- Belum ada automated E2E test runner yang dieksekusi pada paket ini.
-
-## 11. Testing checklist manual
-
-Setelah aplikasi berjalan:
-
-1. Buka `/id`, `/en`, lalu uji header desktop/mobile dan perpindahan bahasa.
-2. Cari/filter katalog berdasarkan keyword, kategori, kelompok, dan status.
-3. Buka listing demo: pastikan badge demo tampil dan CTA transaksi tidak aktif untuk listing demo/alat riset.
-4. Login seller demo; buat listing feed dan cattle; pastikan masuk pending review.
-5. Login admin; minta revisi, tolak, dan approve listing. Uji terjemahan manual/Gemini.
-6. Buat listing cattle dengan kontak owner; tanpa verifikasi owner, tombol WhatsApp publik harus nonaktif; setelah admin mencentang verifikasi pemilik dalam review, CTA baru aktif.
-7. Uji toggle `Tersedia` ↔ `Terjual` pada seller portal.
-8. Uji seller approval: admin harus verifikasi WhatsApp lalu menetapkan kelompok sebelum akun aktif.
-9. Uji Shopee/Tokopedia hanya menerima URL HTTPS domain yang diizinkan.
-10. Uji CMS, analytics, audit log, upload gambar, dan status health.
-11. Uji pengaturan komersialisasi hanya dengan akun super-admin dan referensi persetujuan tertulis.
-12. Uji logout, session expiry, akses langsung ke API tanpa login, dan akses seller ke data kelompok lain.
-
-## 12. Source of truth
-
-Dokumen sumber yang menjadi dasar pengembangan:
-- PRD gabungan Banyurejo Livestock Hub v1.1.
-- PRD teknis Satya (Aksara FKH UGM).
-- Proposal Aksara Peduli FKH UGM.
-- Output HTML Google Stitch (berkas referensi ada di `docs/stitch-html-reference.txt`).
-
-Untuk perubahan scope, utamakan persetujuan tertulis dari tim program dan perbarui PRD/decision register sebelum mengubah behavior aplikasi.
+- **Desain UI/UX Figma (Mobile `390px` & Desktop `1440px` — Public, Seller, Admin & Super Admin)**:
+  [Aksara FKH — Banyurejo Livestock Hub (Figma)](https://www.figma.com/design/p6Uvp8DwQ6jxHpUJkbX423/Aksara-FKH)
+- **Dokumentasi Teknis & PRD**: Lihat folder `docs/` (`PRD`, spesifikasi peran, arsitektur, dan peta API).
+- **Referensi Migrasi PostgreSQL + RLS**: `database/POSTGRES_RLS_REFERENCE.sql`.

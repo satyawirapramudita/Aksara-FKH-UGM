@@ -88,13 +88,13 @@ PRD gabungan menyelaraskan dua lapisan kebutuhan:
 | Pengguna publik | Calon pembeli, masyarakat, peternak lain, praktisi, akademisi, dan penilai program. |
 | Kelompok utama | Sedyo Makmur dan Sedyo Manunggal. |
 | Bahasa | Bahasa Indonesia sebagai default; English sebagai bahasa kedua untuk konten publik yang telah ditinjau. |
-| Kategori MVP teknis | Pedet/Sapi, Complete Feed, Tali Medis, dan Alat Bantu Deteksi Estrus & IB. Dua kategori alat memiliki status komersialisasi bersyarat. |
+| Kategori MVP teknis | Ternak Hidup (**Pedet**, **Pejantan**, dan **Indukan**), Complete Feed, Tali Medis, dan Alat Bantu Deteksi Estrus & IB. Dua kategori alat memiliki status komersialisasi bersyarat. |
 | Pupuk organik | Tercantum pada proposal dan PRD Rafael, tetapi dikecualikan dari MVP oleh PRD teknis Satya. Dimasukkan sebagai backlog sampai tim menyetujui cakupannya. |
 | Penjualan ternak | Kontak langsung ke pemilik individual, bukan checkout marketplace umum. |
 | Produk kemasan | Tautan Shopee/Tokopedia; WhatsApp dapat disediakan jika disepakati sebagai alternatif. |
 | Transaksi website | Tidak ada pada MVP. |
 | Seller | Anggota/peternak terverifikasi atau kader yang ditunjuk dan mencantumkan pemilik sebenarnya. |
-| Moderasi | Setiap pembuatan dan perubahan konten listing memerlukan review admin sebelum terbit. Perubahan status tersedia/terjual dapat dilakukan cepat tanpa review ulang. |
+| Moderasi | Pengajuan dan perubahan listing **Ternak (Pedet, Pejantan, Indukan)** oleh seller aktif **langsung terbit (`PUBLISHED`)** ke halaman utama dan katalog tanpa menunggu review admin, namun **tetap dapat dikelola penuh oleh admin** (edit, terjemahan EN, arsip/nonaktifkan, audit log). Perubahan status tersedia/terjual tetap satu sentuhan. Kategori selain ternak (`Complete Feed`, `Tali Medis`, `Alat Bantu Deteksi Estrus & IB`) dikelola oleh admin. |
 | AI translation | Bantuan terjemahan ID ke EN yang harus direview manusia; hanya untuk konten publik non-sensitif. |
 | Infrastruktur | Dirancang hemat biaya dan mudah dipindah; klaim biaya nol bukan jaminan produksi jangka panjang. |
 
@@ -112,7 +112,7 @@ Program berlangsung di Kalurahan Banyurejo, Kapanewon Tempel, Kabupaten Sleman, 
 
 ### Kelompok Ternak Sedyo Makmur
 
-- Lokasi: Padukuhan Ngelengis, Kalurahan Banyurejo, Kapanewon Tempel, Kabupaten Sleman.
+- Lokasi: Padukuhan Nglengsi Wetan, Kalurahan Banyurejo, Kapanewon Tempel, Kabupaten Sleman.
 - Jumlah anggota yang tercantum: 24 orang.
 - Mulai aktif: 2019.
 - Kegiatan utama: pemeliharaan dan pembibitan sapi.
@@ -122,7 +122,7 @@ Program berlangsung di Kalurahan Banyurejo, Kapanewon Tempel, Kabupaten Sleman, 
 
 ### Kelompok Ternak Sedyo Manunggal
 
-- Lokasi: Kalurahan Banyurejo, Kapanewon Tempel, Kabupaten Sleman.
+- Lokasi: Padukuhan Nglengsi Kulon, Kalurahan Banyurejo, Kapanewon Tempel, Kabupaten Sleman.
 - Jumlah anggota yang tercantum: 30 orang.
 - Mulai aktif: 2020.
 - Kegiatan utama: pemeliharaan dan penggemukan sapi potong.
@@ -214,13 +214,13 @@ Rentang usia dan kemampuan digital di bawah merupakan hipotesis desain. Validasi
 - **Kebutuhan:** foto aktual, deskripsi, harga atau cara meminta penawaran, status, identitas penjual, dan CTA yang berfungsi.
 - **Hambatan:** status kedaluwarsa, spesifikasi tidak lengkap, kontak salah, tautan rusak, atau tidak jelas siapa pemilik ternak.
 
-## 4.2 Penjual yang menunggu persetujuan (`pending_seller`)
+## 4.2 Penjual baru (Registrasi Langsung Aktif)
 
 - **Demografi:** peternak/anggota kelompok atau kolaborator yang baru mendaftar.
 - **Perangkat:** terutama smartphone Android.
-- **Main goal:** membuat akun dan mengetahui status proses verifikasi.
-- **Kebutuhan:** alur pendaftaran singkat, penjelasan dokumen/nomor yang diperlukan, status menunggu, dan informasi cara menghubungi admin.
-- **Batasan:** belum boleh membuat atau mengubah listing sampai admin mengotorisasi akun.
+- **Main goal:** membuat akun secara cepat dan langsung mulai menginput listing ternak (Pedet, Pejantan, dan Indukan).
+- **Kebutuhan:** alur pendaftaran singkat (nama, email, nomor WhatsApp aktif `+62`, pilihan kelompok ternak, kata sandi) tanpa menunggu persetujuan admin.
+- **Tata kelola:** akun baru langsung berstatus aktif (`seller`); admin tetap dapat memeriksa, menyesuaikan kelompok, atau menangguhkan/mencabut akses akun bila diperlukan.
 
 ## 4.3 Penjual terotorisasi (`seller`)
 
@@ -255,10 +255,9 @@ Rentang usia dan kemampuan digital di bawah merupakan hipotesis desain. Validasi
 | Role | Hak utama | Tidak boleh |
 |---|---|---|
 | visitor | Baca konten publik, cari/filter produk, klik CTA eksternal | Mengakses dashboard atau data internal |
-| pending_seller | Melihat status verifikasi dan memperbarui profil dasar terbatas | Membuat/menerbitkan produk |
-| seller | Membuat/mengubah draft listing miliknya/yang ditugaskan, unggah media, ubah status ketersediaan listing terbit | Menyetujui listing sendiri, mengubah listing kelompok lain tanpa izin |
+| seller | Registrasi langsung aktif; membuat/mengubah/menghapus listing Ternak (**Pedet**, **Pejantan**, **Indukan**) miliknya/kelompoknya, unggah media, ubah status ketersediaan | Mengubah listing kelompok lain tanpa izin, mengubah kategori non-ternak (Pakan/Tali Medis/Alat IB) |
 | admin | Verifikasi seller, review listing, CMS, kontak, analytics, app health | Mengakses secret melalui client atau membagikan data personal tanpa dasar |
-| super_admin / maintainer | Pengaturan sistem dan administrasi tertinggi | Menggunakan hak tinggi untuk aktivitas harian yang tidak diperlukan |
+| super_admin / maintainer | Seluruh hak akses `admin` **ditambah** otorisasi eksklusif untuk **CMS halaman publik** (`/admin/cms`), **menambah/mengedit/menghapus artikel pada halaman Kegiatan** (`/admin/activities`), serta pengaturan sensitif & gerbang komersialisasi paten | Menggunakan hak tinggi untuk aktivitas harian yang tidak diperlukan |
 
 Penugasan kelompok (partner group) harus tersimpan dalam database dan menjadi dasar pembatasan akses. Admin dapat menonaktifkan akun seller; histori listing dan analytics tetap tersimpan untuk audit.
 
@@ -308,16 +307,14 @@ Bagaimana menyediakan satu platform yang membuat profil dua kelompok ternak dan 
 - Kegiatan/artikel/dokumentasi dan kontak.
 
 ### Seller portal
-- Pendaftaran dan login.
-- Status pending authorization.
+- Pendaftaran dan login langsung aktif (tanpa menunggu persetujuan admin).
 - Pengisian profil seller dan kelompok.
 - Form produk terpandu berdasarkan kategori.
 - Upload foto/video dan kompresi.
 - Penyimpanan draft lokal saat koneksi terganggu (best-effort; jangan menyimpan credential di local storage).
-- Pending review saat create/edit.
-- Status revisi dan catatan admin.
-- Tombol satu langkah Tersedia/Terjual atau Stok tersedia/Habis tanpa antre review.
-- Pengelolaan owner card untuk listing sapi/pedet.
+- Pengajuan dan perubahan listing **Ternak (Pedet, Pejantan, Indukan)** langsung terbit (*direct publish*) tanpa antre review admin, namun tetap tercatat di histori revisi/audit log dan dapat dikelola penuh oleh admin.
+- Tombol satu langkah Tersedia/Terjual tanpa antre review.
+- Kontak produk ternak (Pedet, Pejantan, Indukan) otomatis mengikuti akun seller yang sedang login, atau seller dapat memilih **akun seller lain sebagai Contact Person** melalui **search bar pencarian akun seller** dari database (hanya akun `seller` aktif dengan persetujuan).
 
 ### Admin portal
 - Approval/revocation seller.
@@ -367,27 +364,36 @@ Bagaimana menyediakan satu platform yang membuat profil dua kelompok ternak dan 
 
 **Banyurejo Livestock Hub – Aksara Peduli Research Showcase & Promotional Livestock Marketplace.** Positioning ini menggabungkan profil kelompok, hasil riset dan pemberdayaan, serta jalur pemasaran produk.
 
-## 7.2 Sitemap publik
+## 7.2 Sitemap publik & Navigasi Utama
+
+Navigasi utama website publik terdiri dari **4 menu utama**:
+
+| Menu Utama | Route | Cakupan Konten |
+|---|---|---|
+| **Home** | `/[locale]` | **Aksara**: profil program, **tim** (dosen & mahasiswa), **tujuan**, **riset** FKH UGM, dan **kolaborasi** |
+| **Kolaborator** | `/[locale]/partners` | Profil kelompok ternak mitra **Sedyo Makmur** & **Sedyo Manunggal** (serta Pemerintah Kalurahan Banyurejo) |
+| **Kegiatan** | `/[locale]/activities` | **Dokumentasi kegiatan Aksara** (pelatihan, pendampingan lapangan, berita & arsip foto) |
+| **Produk** | `/[locale]/products` | Katalog produk: **Pedet** (beserta Pejantan & Indukan), **Pakan** (`Complete Feed`), **Inseminator** (`Alat Bantu Deteksi Estrus & IB`), dan **Tali Medis** |
 
 ```text
 /
-├── /[locale]                         Beranda
-├── /[locale]/program                 Tentang Program Aksara Peduli
-├── /[locale]/partners                Daftar Mitra
+├── /[locale]                         Home — Aksara (Tim, Tujuan, Riset, Kolaborasi)
+├── /[locale]/partners                Kolaborator — Sedyo Makmur & Sedyo Manunggal
 │   ├── /sedyo-makmur                 Profil Sedyo Makmur
 │   ├── /sedyo-manunggal              Profil Sedyo Manunggal
 │   └── /banyurejo                    Profil Pemerintah Kalurahan
-├── /[locale]/products                Katalog dan pencarian
-│   ├── /pedet-sapi                   Kategori ternak hidup
-│   ├── /complete-feed                Kategori pakan komplit
-│   ├── /tali-medis                   Kategori alat (bersyarat)
-│   ├── /alat-deteksi-estrus-ib       Kategori pre-order (bersyarat)
+├── /[locale]/activities              Kegiatan — Dokumentasi kegiatan Aksara
+├── /[locale]/products                Produk — Katalog dan pencarian
+│   ├── /pedet-sapi                   Kategori ternak: Pedet
+│   ├── /pejantan-sapi                Kategori ternak: Pejantan
+│   ├── /indukan-sapi                 Kategori ternak: Indukan
+│   ├── /complete-feed                Kategori Pakan (Complete Feed)
+│   ├── /alat-deteksi-estrus-ib       Kategori Inseminator (Alat Deteksi Estrus & IB — bersyarat)
+│   ├── /tali-medis                   Kategori Tali Medis (bersyarat)
 │   └── /[slug]                       Detail produk
-├── /[locale]/research                Riset dan inovasi
-│   ├── /tali-medis                   Showcase Tali Medis
-│   └── /alat-deteksi-estrus-ib       Showcase alat deteksi estrus–IB
-├── /[locale]/team                    Dosen dan mahasiswa
-├── /[locale]/activities              Kegiatan, dokumentasi, berita
+├── /[locale]/program                 Detail lanjutan Program Aksara Peduli (tautan pendukung)
+├── /[locale]/research                Detail lanjutan Riset & Paten (tautan pendukung)
+├── /[locale]/team                    Detail lengkap Tim Aksara (dosen & mahasiswa)
 ├── /[locale]/contact                 Kontak dan lokasi umum
 └── /[locale]/privacy                 Privasi dan penggunaan data
 ```
@@ -397,7 +403,6 @@ Bagaimana menyediakan satu platform yang membuat profil dua kelompok ternak dan 
 ```text
 /auth/login
 /auth/register
-/seller/pending
 /seller/dashboard
 /seller/products
 /seller/products/new
@@ -412,7 +417,7 @@ Bagaimana menyediakan satu platform yang membuat profil dua kelompok ternak dan 
 /admin/cms/partners
 /admin/cms/research
 /admin/cms/team
-/admin/cms/activities
+/admin/activities (khusus super_admin — CRUD artikel kegiatan)
 /admin/settings/contacts
 /admin/analytics
 /admin/health
@@ -421,18 +426,18 @@ Bagaimana menyediakan satu platform yang membuat profil dua kelompok ternak dan 
 
 Route final dapat disesuaikan arsitektur, tetapi kemampuan dan batas role harus tetap.
 
-## 7.4 Struktur halaman beranda
+## 7.4 Struktur halaman beranda (Home — Aksara)
 
-1. Header: logo/nama, menu, pencarian, bahasa ID/EN, tombol utama “Lihat Produk” atau “Hubungi Kami”.
-2. Hero visual: fotografi asli peternakan Banyurejo, headline ringkas, CTA menuju katalog dan profil kelompok.
-3. Trust/impact strip: identitas Aksara Peduli, dua kelompok ternak, kolaborasi FKH UGM; angka hanya jika sudah tervalidasi.
-4. Introduction: mengapa program berjalan dan apa manfaatnya bagi kelompok.
-5. Partner cards: Sedyo Makmur dan Sedyo Manunggal.
-6. Featured products: produk aktif yang disetujui, bukan placeholder kosong.
-7. Innovation showcase: dua teknologi penelitian, dengan label “hasil penelitian” dan bukan otomatis produk jual.
-8. Stories/activities: dokumentasi pelatihan, produksi, pendampingan, dan kegiatan lapangan.
-9. CTA akhir: jelajahi katalog atau hubungi kelompok.
-10. Footer: kontak resmi, alamat umum, tautan, kebijakan privasi, kredit program.
+Halaman utama (`/[locale]`) berfokus pada pengenalan **Aksara (Tim, Tujuan, Riset, Kolaborasi)** sekaligus menjadi pintu masuk ke 3 menu utama lainnya (**Kolaborator**, **Kegiatan**, dan **Produk**):
+
+1. **Header**: logo/nama, 4 menu utama (**Home**, **Kolaborator**, **Kegiatan**, **Produk**), pencarian, bahasa ID/EN, tombol utama “Lihat Produk”.
+2. **Hero Aksara**: fotografi asli peternakan Banyurejo, pengenalan Aksara Peduli FKH UGM, CTA menuju **Produk** dan **Kolaborator**.
+3. **Tujuan Aksara**: penjelasan tujuan program pemberdayaan, kesehatan reproduksi, pakan, dan akses pasar digital bagi peternak Banyurejo.
+4. **Tim Aksara**: profil ringkas kolaborasi dosen & mahasiswa multidisiplin FKH UGM (dengan tautan ke daftar lengkap tim).
+5. **Riset & Inovasi**: showcase hasil riset FKH UGM (**Inseminator / Alat Deteksi Estrus & IB** dan **Tali Medis**) dengan label “hasil penelitian” dan gerbang komersialisasi bersyarat.
+6. **Kolaborasi**: ringkasan kemitraan bersama **Sedyo Makmur**, **Sedyo Manunggal**, dan Pemerintah Kalurahan Banyurejo (tautan ke halaman **Kolaborator** dan **Kegiatan**).
+7. **Ringkasan 4 Kategori Produk**: pintu cepat ke katalog **Produk** (**Pedet** [termasuk Pejantan & Indukan], **Pakan**, **Inseminator**, **Tali Medis**).
+8. **Footer**: kontak resmi, alamat umum, tautan 4 menu utama, kebijakan privasi, kredit program.
 
 ## 7.5 Konsep halaman profil kelompok
 
@@ -455,7 +460,7 @@ Setiap halaman kelompok perlu memuat identitas, sejarah singkat, fokus kegiatan,
 
 ## 8.1 Empat kategori menurut PRD teknis Satya
 
-### Kategori 1 – Pedet/Sapi (Live Cattle)
+### Kategori 1 – Ternak Hidup: Pedet, Pejantan, dan Indukan (Live Cattle)
 
 **Creator:** seller terotorisasi atau admin.  
 **Metadata yang diperlukan:**
@@ -515,7 +520,7 @@ Catatan lapangan awal menyebut “masing-masing kelompok 2 sak”, “200 kg”,
 
 | Kategori | CTA utama | Tujuan |
 |---|---|---|
-| Pedet/Sapi | Hubungi Pemilik via WhatsApp | Pemilik individual terkait listing |
+| Ternak Hidup (Pedet, Pejantan, Indukan) | Hubungi Pemilik via WhatsApp | Pemilik individual terkait listing |
 | Complete Feed | Beli di Shopee / Tokopedia | Tautan produk resmi yang sudah dicek |
 | Tali Medis | Showcase dahulu; CTA marketplace bersyarat | Hanya bila komersialisasi disetujui |
 | Alat Deteksi Estrus & IB | Showcase dahulu; Pre-Order via WhatsApp bersyarat | Kontak resmi pihak yang diberi kuasa |
@@ -547,35 +552,28 @@ Catatan lapangan awal menyebut “masing-masing kelompok 2 sak”, “200 kg”,
 7. Pemilik memverifikasi ketersediaan/kondisi, mengatur kunjungan/pemeriksaan, negosiasi, dan logistik.
 8. Kelompok/pemilik mencatat hasil inquiry dan transaksi di luar sistem; status website diperbarui menjadi TERJUAL jika selesai.
 
-## 9.3 Registrasi dan persetujuan seller
+## 9.3 Registrasi seller (Aktif Langsung)
 
-1. Calon seller membuka pendaftaran.
-2. Memilih Google OAuth, email/password, atau opsi WhatsApp jika metode verifikasi resmi telah tersedia.
-3. Mengisi nama, nomor WhatsApp aktif, dan kelompok/afiliasi.
+1. Calon seller membuka halaman pendaftaran (`/auth/register`).
+2. Memilih Google OAuth atau email/password.
+3. Mengisi nama, email, nomor WhatsApp aktif, kelompok/afiliasi, dan kata sandi.
 4. Nomor dinormalisasi ke format internasional `+62` dan divalidasi.
-5. Akun dibuat dengan role `pending_seller`.
-6. Halaman status menjelaskan bahwa akun belum dapat membuat listing.
-7. Admin memeriksa identitas/keanggotaan dan memberi keputusan: approve, reject, atau minta informasi tambahan.
-8. Jika approve, admin menetapkan group scope dan role `seller`.
-9. Jika ditolak, status dan alasan ditampilkan secara sopan.
+5. Akun langsung dibuat dengan role `seller` dan status `active` **tanpa perlu menunggu persetujuan admin**.
+6. Seller langsung diarahkan ke `/seller/dashboard` dan dapat segera menambah listing ternak (**Pedet**, **Pejantan**, atau **Indukan**).
+7. Admin tetap dapat memantau daftar akun di portal admin, menyesuaikan penetapan kelompok, atau melakukan suspend/revoke bila ditemukan penyalahgunaan.
 
 **Catatan:** `wa.me` hanya membuka percakapan. Ia tidak dengan sendirinya memverifikasi kepemilikan nomor. Verifikasi otomatis memerlukan alur inbound WhatsApp Business API/provider resmi dan webhook. Jika integrasi itu belum siap, gunakan verifikasi manual admin dan jangan klaim nomor telah diverifikasi otomatis.
 
-## 9.4 Pembuatan, perubahan, dan moderasi listing
+## 9.4 Pembuatan, perubahan, dan pengelolaan listing Ternak (Pedet, Pejantan, Indukan)
 
-1. Seller membuka Seller Portal.
-2. Seller memilih kategori.
-3. Form menampilkan field sesuai kategori.
-4. Seller mengisi Bahasa Indonesia dan mengunggah media.
-5. Jika kategori Pedet/Sapi, seller mengaitkan owner card pemilik sebenarnya dan memastikan persetujuan nomor WhatsApp.
-6. Seller menyimpan draft atau submit.
-7. Submit membuat revision dengan status `PENDING_REVIEW`; listing publik yang sedang live tetap menggunakan versi sebelumnya sampai revisi disetujui.
-8. Admin memeriksa data, media, pemilik, link dan klaim.
-9. Admin memperbaiki teks Indonesia bila perlu.
-10. Admin menjalankan AI translation ID→EN bila layanan tersedia; hasil masuk sebagai draft, bukan publish otomatis.
-11. Admin meninjau dan memperbaiki terjemahan.
-12. Admin approve atau minta revisi. Approve menerbitkan ID dan EN dalam satu operasi transaksional.
-13. Seller dapat mengubah status Tersedia/Terjual dari listing yang telah terbit. Aksi memerlukan konfirmasi dan dicatat di audit log, tetapi tidak antre review ulang.
+1. Seller aktif membuka Seller Portal (khusus kategori ternak: **Pedet**, **Pejantan**, dan **Indukan**).
+2. Form menampilkan langkah pengisian ringkas (3 langkah): (1) Jenis Ternak (`Pedet` / `Pejantan` / `Indukan`), Identitas Ternak, Umur, Bobot, Jenis Kelamin; (2) Riwayat Kesehatan & Reproduksi (opsional) serta pilihan **Contact Person** (akun sendiri atau cari akun seller lain dari database via search bar); (3) Foto Ternak & Harga Penawaran (opsional).
+3. Seller menyimpan draft lokal atau langsung menerbitkan listing.
+4. Pengajuan baru maupun perubahan konten **Pedet, Pejantan, dan Indukan** oleh seller **langsung terbit (`PUBLISHED`)** ke halaman utama dan katalog tanpa menunggu persetujuan admin.
+5. Setiap pembuatan atau perubahan tetap menyimpan snapshot pada `product_revisions` dan tercatat pada `audit_logs`.
+6. **Admin tetap dapat mengelola penuh listing ternak pasca-tayang**: mengedit konten ID/EN, menjalankan bantuan AI translation ID→EN (review manusia), menonaktifkan/mengarsipkan listing bermasalah, atau mengubah status ketersediaan.
+7. Seller dapat mengubah status `Tersedia`/`Terjual` kapan saja dengan satu tombol dan konfirmasi.
+8. Kategori non-ternak (**Complete Feed/Pakan**, **Tali Medis**, dan **Alat Bantu Deteksi Estrus & IB**) hanya dikelola dan diperbarui oleh admin.
 
 ## 9.5 Konten riset, paten, dan tim
 
@@ -634,7 +632,7 @@ sequenceDiagram
 |---|---|---|---|
 | FR-AUTH-01 | P0 | Seller dapat daftar/login dengan Google OAuth dan email/password. WhatsApp sebagai metode ketiga jika integrasi verifikasi resmi telah tersedia. | Metode aktif terlihat jelas; login/logout/reset password berjalan; error diberi pesan yang mudah dipahami. |
 | FR-AUTH-02 | P0 | Nomor WhatsApp aktif wajib disimpan untuk seller yang memerlukan kontak pembeli. Normalisasi 08xx menjadi +628xx. | Format tidak valid ditolak di client dan server; helper text menjelaskan nomor harus aktif. |
-| FR-AUTH-03 | P0 | Akun baru default `pending_seller`; tidak boleh membuat/mengubah produk sebelum disetujui. | API dan RLS menolak request tanpa hak meskipun endpoint dipanggil langsung; halaman waiting status tersedia. |
+| FR-AUTH-03 | P0 | Akun penjual baru langsung berstatus `active` (`seller`) setelah validasi pendaftaran berhasil tanpa syarat approval admin; akses tetap dibatasi pada kelompok ternak yang dipilih. | Setelah mendaftar, seller langsung masuk ke `/seller/dashboard` dan dapat menginput Pedet, Pejantan, dan Indukan; API tetap menolak akses ke kelompok/akun lain. |
 | FR-AUTH-04 | P0 | Admin dapat approve, reject, suspend, atau revoke seller; histori listing/analytics tidak hilang. | Akses mutasi seller yang disuspend dihentikan di server dan database policy. |
 | FR-AUTH-05 | P0 | Admin menetapkan kelompok/afiliasi seller (`Sedyo Makmur`, `Sedyo Manunggal`, atau tim FKH sesuai otorisasi). | Seller hanya melihat data yang menjadi hak aksesnya. |
 | FR-AUTH-06 | Conditional | Verifikasi kepemilikan nomor WhatsApp melalui provider resmi/webhook atau manual verification admin. | Tidak boleh dianggap terverifikasi hanya karena nomor dimasukkan atau link wa.me dibuka. |
@@ -647,7 +645,7 @@ sequenceDiagram
 | FR-SHOW-02 | P0 | Research & Patent Showcase memuat latar program, tujuan, dampak, SDGs yang relevan, dan dua teknologi/KI. | Menampilkan nomor KI dan kredit inventor sesuai validasi; tidak membuat klaim teknis/medis di luar sumber. |
 | FR-SHOW-03 | P0 | Halaman tim memuat tiga dosen pembimbing dan 20 mahasiswa multidisiplin, bila data dan persetujuan tersedia. | Admin dapat mengubah profil; mahasiswa dapat dikelompokkan menurut program studi/peran; halaman responsif. |
 | FR-SHOW-04 | P0 | Halaman terpisah untuk Sedyo Makmur, Sedyo Manunggal, dan mitra pemerintah Banyurejo. | Setiap halaman menampilkan deskripsi, foto, fokus kegiatan, anggota (angka tervalidasi), produk terkait, dan kontak publik yang disetujui. |
-| FR-SHOW-05 | P1 | Halaman Activities/Stories. | Artikel/foto dapat dibuat, diedit, draft, publish, dan diarsipkan oleh admin. |
+| FR-SHOW-05 | P1 | Halaman Activities/Kegiatan. | Artikel/foto kegiatan dapat **ditambah, diedit, dipublikasikan/draft, dan dihapus secara eksklusif oleh `super_admin`** melalui `/admin/activities` & `/api/admin/activities`. |
 | FR-SHOW-06 | P0 | Semua konten ilmiah melalui validasi. | Konten memiliki status draft/review/approved dan nama approver/tanggal persetujuan. |
 
 ## 10.4 Promotional marketplace and outbound routing (`FR-MKT`)
@@ -671,10 +669,10 @@ sequenceDiagram
 |---|---|---|---|
 | FR-SELL-01 | P0 | Guided product form dengan bahasa Indonesia sederhana dan field dinamis sesuai kategori. | Usable pada lebar 360 px; contoh input disediakan; validasi inline; progress step jelas. |
 | FR-SELL-02 | P0 | Upload foto dari kamera/galeri dan video pendek; kompresi image ke WebP sekitar ≤800 KB bila kualitas memadai. Video >25 MB ditolak dengan pesan jelas. | Preview tersedia; tipe file dibatasi; upload dapat diulang; URL media baru disimpan setelah upload berhasil. |
-| FR-SELL-03 | P0 | Setiap create/edit konten listing membentuk revision `PENDING_REVIEW`. | Listing live lama tetap aktif hingga revision baru disetujui; revision history dapat ditelusuri. |
+| FR-SELL-03 | P0 | Pengajuan baru dan perubahan konten **Ternak (Pedet, Pejantan, Indukan)** oleh seller langsung terbit (`PUBLISHED`) ke halaman utama/katalog tanpa menunggu review admin, sambil tetap mencatat snapshot revisi dan audit log agar dapat dikelola admin. | Perubahan langsung tampil di katalog publik; histori revisi dan audit log tersimpan; admin tetap dapat mengedit, menerjemahkan EN, atau mengarsipkan listing kapan saja. |
 | FR-SELL-04 | P0 | Seller dapat toggle `Tersedia`/`Terjual` atau `Stok tersedia`/`Stok habis` dengan satu aksi dan confirmation dialog. | Perubahan berlaku cepat pada publik tanpa review ulang dan tercatat di audit log. |
 | FR-SELL-05 | P0 | Kelola owner profile default dan owner details per listing. | Kader dapat menginput listing atas nama peternak lain dengan izin dan nomor tujuan milik owner sebenarnya. |
-| FR-SELL-06 | P0 | Seller melihat status draft, pending, published, needs revision, rejected, dan sold. | Status dan catatan revisi terlihat jelas; akses mutasi mengikuti role. |
+| FR-SELL-06 | P0 | Seller melihat status listing miliknya (`draft`, `published`, `available`, `sold`, `archived`) beserta riwayat pembaruan. | Status terlihat jelas; akses mutasi mengikuti role dan kelompok; admin tetap dapat mengelola listing seller. |
 | FR-SELL-07 | P1 | Draft lokal best-effort saat jaringan drop. | Form dapat memulihkan input teks yang belum dikirim; data sensitif tidak disimpan tanpa proteksi. |
 | FR-SELL-08 | P1 | Seller dapat melihat listing miliknya dan ringkasan performa dasar. | Tidak dapat melihat analytics/contacts pribadi seller lain. |
 
@@ -682,7 +680,7 @@ sequenceDiagram
 
 | ID | Prioritas | Requirement | Acceptance criteria |
 |---|---|---|---|
-| FR-ADM-01 | P0 | Pending Review Queue + bilingual editor. | Admin melihat listing baru/revisi, owner card, media, dan link; dapat edit ID, approve atau minta revisi dengan catatan. |
+| FR-ADM-01 | P0 | Pengelolaan listing Ternak (Pedet, Pejantan, Indukan) pasca-tayang & manajemen produk non-ternak + editor bilingual. | Admin dapat melihat, mengedit, menerjemahkan (ID→EN), atau mengarsipkan listing ternak yang diterbitkan seller kapan saja, serta mengelola penuh produk Pakan, Tali Medis, dan Alat Bantu. |
 | FR-ADM-02 | P0/Conditional | One-click AI translation ID→EN. | Admin memicu dari server route; hasil dapat diedit; tidak auto-publish; error/rate limit ditangani; layanan dapat dimatikan via config. |
 | FR-ADM-03 | P0 | CMS untuk program, research/patents, team, partners, activities, dan global contacts. | Perubahan konten tidak memerlukan redeploy; konten memiliki draft/published state; kontak terlindungi. |
 | FR-ADM-04 | P0 | Analytics visitor traffic + outbound click dengan breakdown channel/category/group dan export CSV. | Filter rentang waktu; event dapat dihitung; CSV mengikuti filter; label membedakan klik, inquiry, dan transaksi. |

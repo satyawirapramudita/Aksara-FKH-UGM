@@ -1,7 +1,261 @@
-import Link from 'next/link';import { notFound } from 'next/navigation';import SiteHeader from '@/components/site-header';import SiteFooter from '@/components/site-footer';import OutboundLink from '@/components/outbound-link';import { getProductBySlug } from '@/lib/queries';import { formatCurrency } from '@/lib/utils';import { BadgeCheck, ChevronRight, ShieldCheck, MapPin, Weight, CalendarDays, AlertCircle, ExternalLink } from 'lucide-react';
-export const dynamic='force-dynamic';
-export default async function ProductDetail({params}:{params:Promise<{locale:string;slug:string}>}){const {locale,slug}=await params;const en=locale==='en';const p=getProductBySlug(slug,locale);if(!p)notFound();const links:any[]=p.marketplaceLinks||[];const available=p.availability==='available';const isCattle=p.category==='pedet-sapi';const isInnovation=p.category==='tali-medis'||p.category==='alat-deteksi-estrus-ib';return <><SiteHeader locale={locale}/><main className="bg-white"><div className="container pt-7"><div className="breadcrumb"><Link href={`/${locale}`}>Beranda</Link><ChevronRight size={13}/><Link href={`/${locale}/products`}>Katalog</Link><ChevronRight size={13}/><span>{p.title}</span></div></div><section className="container pb-16"><div className="grid lg:grid-cols-2 gap-10 items-start"><div><div className="rounded-2xl overflow-hidden bg-ivory border border-line"><img src={p.imageUrl||'https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=1200&q=80'} alt={p.isDemo?'Gambar demonstrasi':(p.imageAlt||p.title)} className="w-full aspect-[4/3] object-cover"/></div>{p.isDemo&&<div className="notice mt-4">Ini adalah data demonstrasi. Foto dan informasi bukan bukti ketersediaan produk aktual.</div>}</div><div><div className="flex items-center gap-2 flex-wrap"><span className="pill pill-green">{p.categoryLabel}</span><span className={`pill ${available?'pill-green':'pill-yellow'}`}>{isInnovation&&p.commercialization!=='approved'?'Showcase penelitian':p.availability==='preorder_open'?'Pre-order dibuka':available?'Tersedia':p.availability==='sold'?'Terjual':p.availability==='out_of_stock'?'Stok habis':'Tidak tersedia'}</span></div><h1 className="h1 text-forest-900 mt-4">{p.title}</h1><div className="text-sm text-muted mt-3">{p.groupName} • Banyurejo, Sleman</div><div className="text-2xl text-forest-900 font-extrabold mt-6">{p.isDemo?'Data demonstrasi':formatCurrency(p.priceAmount,locale)}</div><p className="text-muted mt-5">{p.description}</p>
-{isCattle&&<div className="surface p-5 mt-7"><div className="font-extrabold text-forest-900 flex items-center gap-2"><BadgeCheck size={18}/> Informasi Ternak</div><div className="grid grid-cols-2 gap-4 mt-4 text-sm">{[['Kode ternak',p.cattle.code||'Belum diisi'],['Ras/jenis',p.cattle.breed||'Belum diisi'],['Jenis kelamin',p.cattle.sex||'Belum diisi'],['Umur',p.cattle.ageMonths!=null?`${p.cattle.ageMonths} bulan`:'Belum diisi'],['Bobot',p.cattle.weightKg!=null?`${p.cattle.weightKg} kg`:'Belum ditimbang'],['Kesehatan',p.cattle.health||'Belum diverifikasi']].map(x=><div key={x[0]}><div className="text-xs text-muted">{x[0]}</div><div className="font-bold mt-1">{x[1]}</div></div>)}</div>{p.cattle.reproductive&&<p className="text-xs text-muted mt-4">Ringkasan reproduksi: {p.cattle.reproductive}</p>}</div>}
-{p.category==='complete-feed'&&<div className="surface p-5 mt-7"><div className="font-extrabold text-forest-900">Informasi Pakan</div><div className="grid grid-cols-2 gap-4 mt-4 text-sm">{[['Berat bersih',p.feed.netWeightKg?`${p.feed.netWeightKg} kg`:'Belum diisi'],['Target ternak',p.feed.target||'Belum diisi'],['Komposisi',p.feed.ingredients||'Belum diisi'],['Informasi nutrisi',p.feed.nutrition||'Belum diisi']].map(x=><div key={x[0]}><div className="text-xs text-muted">{x[0]}</div><div className="font-bold mt-1">{x[1]}</div></div>)}</div></div>}
-{isInnovation&&<div className="surface p-5 mt-7"><div className="flex items-center gap-2 font-extrabold text-forest-900"><ShieldCheck size={18}/> Informasi Kekayaan Intelektual</div><div className="mt-3 text-sm"><div className="font-bold">{p.innovation.patentNumber||'Nomor KI perlu dikonfirmasi'}</div><div className="text-muted">Pemegang: {p.innovation.patentHolder||'Universitas Gadjah Mada (sesuai proposal)'}</div></div><div className="notice mt-4">{p.commercialization==='approved'?'Status komersialisasi disetujui.': 'Informasi ditampilkan sebagai showcase penelitian. Penjualan/pre-order dinonaktifkan sampai persetujuan tertulis tim FKH dan pemegang KI.'}</div>{p.innovation.leadTimeDays&&p.category==='alat-deteksi-estrus-ib'&&<p className="text-sm font-bold text-forest-700 mt-3">Estimasi produksi: {p.innovation.leadTimeDays} hari</p>}{p.innovation.safety&&<p className="text-xs text-muted mt-3">{p.innovation.safety}</p>}</div>}
-<div className="mt-7 space-y-3">{isCattle? (p.owner?.verified&&!p.isDemo?<a className="btn btn-primary w-full" href={`/api/outbound/owner/${p.id}`}>Hubungi Pemilik via WhatsApp <ExternalLink size={16}/></a>:<button className="btn btn-primary w-full btn-disabled" disabled>Kontak pemilik menunggu verifikasi</button>):p.category==='complete-feed'||(isInnovation&&!p.isDemo&&p.commercialization==='approved'&&p.category==='tali-medis')? (links.length?links.map((l:any)=><OutboundLink key={l.channel} href={l.url} productId={p.id} channel={l.channel} groupId={p.groupSlug} className="btn btn-primary w-full">Beli di {l.channel==='shopee'?'Shopee':'Tokopedia'}</OutboundLink>):<button className="btn btn-primary w-full btn-disabled" disabled>Tautan marketplace belum dikonfigurasi</button>):p.category==='alat-deteksi-estrus-ib'&&!p.isDemo&&p.commercialization==='approved'&&p.availability==='preorder_open'?<a className="btn btn-primary w-full" href={`/api/outbound/preorder/${p.id}`}>Pre-Order via WhatsApp <ExternalLink size={16}/></a>:<button className="btn btn-outline w-full btn-disabled" disabled>{p.category==='alat-deteksi-estrus-ib'?(p.commercialization==='approved'?'Pre-Order sedang ditutup':'Pre-Order belum disetujui'):p.category==='tali-medis'?'Penjualan menunggu persetujuan FKH/pemegang KI':'Informasi komersial belum tersedia'}</button>}<p className="text-xs text-muted text-center">Transaksi dilakukan di luar website ini. Pastikan informasi, kepemilikan, harga, dan ketersediaan dikonfirmasi langsung.</p></div></div></div></section></main><SiteFooter locale={locale}/></>}
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import SiteHeader from '@/components/site-header';
+import SiteFooter from '@/components/site-footer';
+import OutboundLink from '@/components/outbound-link';
+import { getProductBySlug } from '@/lib/queries';
+import { formatCurrency, isSellerLivestockCategory } from '@/lib/utils';
+import { BadgeCheck, ChevronRight, ShieldCheck, ExternalLink, ArrowLeft } from 'lucide-react';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * Public Product Detail page — mirrors the two finalized Figma templates:
+ * 1) Detail Produk Ternak Sapi (Pedet, Pejantan, Indukan):
+ *    Photo gallery, 2x2 spec grid, Riwayat Kesehatan & Reproduksi, Kontak Peternak/Admin + WA CTA.
+ * 2) Detail Produk Pakan & Inovasi (Complete Feed, Inseminator, Tali Medis):
+ *    Photo gallery, Harga + Satuan or Showcase Riset, Deskripsi & Spesifikasi, Shopee/Tokopedia & WA Admin CTA.
+ */
+export default async function ProductDetail({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}) {
+  const { locale, slug } = await params;
+  const p = getProductBySlug(slug, 'id');
+  if (!p) notFound();
+
+  const links = (p.marketplaceLinks || []) as Array<{ channel: string; url: string }>;
+  const mediaList: Array<{ id: string; url: string; alt: string | null }> = p.media || [];
+  const mainImage =
+    mediaList[0]?.url ||
+    p.imageUrl ||
+    'https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=1200&q=80';
+
+  const available = p.availability === 'available';
+  const isCattle = isSellerLivestockCategory(p.category);
+  const isInnovation = p.category === 'tali-medis' || p.category === 'alat-deteksi-estrus-ib';
+  const isResearchShowcase = isInnovation && p.commercialization !== 'approved';
+
+  return (
+    <>
+      <SiteHeader locale={locale} />
+      <main className="bg-ivory/40">
+        <div className="container pt-6 pb-4">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <Link href={`/${locale}/products`} className="inline-flex items-center gap-1.5 font-extrabold text-forest-900">
+              <ArrowLeft size={14} /> Kembali ke Katalog Produk
+            </Link>
+            <span className="text-muted">•</span>
+            <div className="breadcrumb !m-0">
+              <Link href={`/${locale}`}>Beranda</Link>
+              <ChevronRight size={13} />
+              <Link href={`/${locale}/products`}>Produk</Link>
+              <ChevronRight size={13} />
+              <span>{p.title}</span>
+            </div>
+          </div>
+        </div>
+
+        <section className="container pb-16">
+          <div className="grid lg:grid-cols-12 gap-8 items-start">
+            {/* LEFT COLUMN: GALLERY + HEALTH / SPECS */}
+            <div className="lg:col-span-7 space-y-5">
+              <div className="rounded-2xl overflow-hidden bg-white border border-line">
+                <img
+                  src={mainImage}
+                  alt={p.isDemo ? 'Gambar demonstrasi' : p.imageAlt || p.title}
+                  className="w-full aspect-[4/3] object-cover"
+                />
+              </div>
+
+              {mediaList.length > 1 && (
+                <div className="grid grid-cols-4 gap-3">
+                  {mediaList.slice(0, 4).map((m, idx) => (
+                    <div
+                      key={m.id}
+                      className={`rounded-xl overflow-hidden border bg-white ${
+                        idx === 0 ? 'border-2 border-forest-900' : 'border-line'
+                      }`}
+                    >
+                      <img src={m.url} alt={m.alt || p.title} className="w-full aspect-[4/3] object-cover" />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {p.isDemo && (
+                <div className="notice">
+                  Ini adalah data demonstrasi. Foto dan informasi bukan bukti ketersediaan produk aktual.
+                </div>
+              )}
+
+              {isCattle ? (
+                <div className="card p-6 space-y-3">
+                  <div className="font-extrabold text-forest-900 flex items-center gap-2">
+                    <BadgeCheck size={18} /> Riwayat Kesehatan &amp; Reproduksi (Opsional)
+                  </div>
+                  <p className="text-sm text-ink whitespace-pre-wrap">
+                    {p.cattle.health || 'Belum ada catatan kesehatan khusus yang ditambahkan.'}
+                  </p>
+                  {p.cattle.reproductive && (
+                    <p className="text-sm text-muted whitespace-pre-wrap border-t border-line pt-3">
+                      {p.cattle.reproductive}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="card p-6 space-y-4">
+                  <div className="font-extrabold text-forest-900">Deskripsi &amp; Spesifikasi Produk</div>
+                  <p className="text-sm text-ink whitespace-pre-wrap">{p.description}</p>
+
+                  {p.category === 'complete-feed' && (
+                    <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-line text-sm">
+                      {[
+                        ['Berat bersih', p.feed.netWeightKg ? `${p.feed.netWeightKg} kg` : 'Belum diisi'],
+                        ['Target ternak', p.feed.target || 'Sapi potong / ruminansia'],
+                        ['Komposisi', p.feed.ingredients || 'Hijauan fermentasi & konsentrat'],
+                        ['Informasi nutrisi', p.feed.nutrition || 'Nutrisi seimbang'],
+                      ].map(([k, v]) => (
+                        <div key={k} className="bg-ivory rounded-xl p-3">
+                          <div className="text-xs text-muted">{k}</div>
+                          <div className="font-bold mt-0.5">{v}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {isInnovation && (
+                    <div className="bg-ivory rounded-xl p-4 space-y-2 border border-line">
+                      <div className="flex items-center gap-2 font-extrabold text-forest-900 text-sm">
+                        <ShieldCheck size={17} /> Informasi Kekayaan Intelektual
+                      </div>
+                      <div className="text-sm font-bold">
+                        {p.innovation.patentNumber || 'Nomor KI perlu dikonfirmasi'}
+                      </div>
+                      <div className="text-xs text-muted">
+                        Pemegang: {p.innovation.patentHolder || 'Universitas Gadjah Mada'}
+                      </div>
+                      {p.innovation.safety && <p className="text-xs text-muted pt-1">{p.innovation.safety}</p>}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* RIGHT COLUMN: SUMMARY CARD + SPECS + CONTACT / CTA */}
+            <div className="lg:col-span-5 space-y-5">
+              <div className="card p-6 space-y-5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="pill pill-green">{p.categoryLabel}</span>
+                  <span className={`pill ${available && !isResearchShowcase ? 'pill-green' : 'pill-yellow'}`}>
+                    {isResearchShowcase
+                      ? 'Showcase Riset'
+                      : available
+                      ? 'Tersedia'
+                      : p.availability === 'sold'
+                      ? 'Terjual'
+                      : 'Tidak tersedia'}
+                  </span>
+                  {!isCattle && <span className="pill pill-yellow">Dikelola Admin FKH UGM</span>}
+                </div>
+
+                <div>
+                  <h1 className="h2 text-forest-900">{p.title}</h1>
+                  <div className="text-2xl text-forest-900 font-extrabold mt-3">
+                    {p.isDemo
+                      ? 'Data demonstrasi'
+                      : isResearchShowcase
+                      ? 'Showcase Riset'
+                      : `${formatCurrency(p.priceAmount, 'id')}${p.priceUnit ? ` ${p.priceUnit}` : ''}`}
+                  </div>
+                  {isCattle && (
+                    <p className="text-xs text-muted mt-1">
+                      Harga penawaran (dapat dinegosiasikan langsung via WhatsApp).
+                    </p>
+                  )}
+                </div>
+
+                {isCattle && (
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    {[
+                      ['Identitas Ternak', p.cattle.code || '—'],
+                      ['Jenis Kelamin', p.cattle.sex || '—'],
+                      ['Umur', p.cattle.ageMonths != null ? `${p.cattle.ageMonths} Bulan` : '—'],
+                      ['Bobot Badan', p.cattle.weightKg != null ? `${p.cattle.weightKg} kg` : '—'],
+                    ].map(([k, v]) => (
+                      <div key={k} className="bg-ivory rounded-xl p-3">
+                        <div className="text-xs text-muted">{k}</div>
+                        <div className="font-extrabold text-forest-900 mt-0.5">{v}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {isCattle && (
+                  <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-4 space-y-1">
+                    <div className="text-[10px] font-extrabold tracking-wider uppercase text-forest-900">
+                      Kontak Penanggung Jawab
+                    </div>
+                    <div className="font-extrabold text-forest-900">
+                      {p.owner?.name || p.groupName}
+                    </div>
+                    <div className="text-xs text-muted">
+                      {p.groupName} • {p.groupLocation}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-3 pt-1">
+                  {isCattle ? (
+                    p.owner?.verified && !p.isDemo ? (
+                      <a className="btn btn-primary w-full" href={`/api/outbound/owner/${p.id}`}>
+                        Hubungi via WhatsApp <ExternalLink size={16} />
+                      </a>
+                    ) : (
+                      <button className="btn btn-primary w-full btn-disabled" disabled>
+                        Kontak pemilik belum tersedia
+                      </button>
+                    )
+                  ) : (
+                    <>
+                      {!isResearchShowcase && links.length > 0 ? (
+                        links.map((l) => (
+                          <OutboundLink
+                            key={l.channel}
+                            href={l.url}
+                            productId={p.id}
+                            channel={l.channel}
+                            groupId={p.groupSlug}
+                            className="btn btn-primary w-full"
+                          >
+                            Beli di {l.channel === 'shopee' ? 'Shopee' : 'Tokopedia'}
+                          </OutboundLink>
+                        ))
+                      ) : (
+                        <button className="btn btn-outline w-full btn-disabled" disabled>
+                          {isResearchShowcase
+                            ? 'Showcase Riset — Komersialisasi menunggu persetujuan FKH UGM'
+                            : 'Tautan marketplace belum dikonfigurasi'}
+                        </button>
+                      )}
+                      <Link href={`/${locale}/partners`} className="btn btn-outline w-full text-center">
+                        Konsultasi Produk via Admin FKH UGM
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="card p-4 text-xs text-muted">
+                Transaksi dilakukan langsung dengan peternak atau melalui tautan marketplace resmi. Banyurejo Livestock
+                Hub berfungsi sebagai katalog informasi &amp; penghubung Program Aksara Peduli FKH UGM.
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+      <SiteFooter locale={locale} />
+    </>
+  );
+}
