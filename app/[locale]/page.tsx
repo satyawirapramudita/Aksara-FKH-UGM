@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, BadgeCheck, Microscope, Users, Target, Handshake, Camera } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BadgeCheck, Microscope, Users, Target, Handshake, Camera, MapPin } from 'lucide-react';
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import { getDb } from '@/lib/db';
-import { areAllCmsPagesHidden } from '@/lib/queries';
+import { getPublicPageVisibility } from '@/lib/queries';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +19,33 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const en = locale === 'en';
   const db = getDb();
 
-  if (areAllCmsPagesHidden()) {
+  const visibility = getPublicPageVisibility();
+
+  if (!visibility.home) {
+    const quickCards = [
+      {
+        title: 'Katalog Produk & Ternak',
+        desc: 'Lihat pakan complete feed, inovasi FKH UGM, serta pedet, pejantan, dan indukan siap jual.',
+        href: `/${locale}/products`,
+        cta: 'Buka Produk',
+        show: true,
+      },
+      {
+        title: 'Kolaborator Mitra',
+        desc: 'Kenali Kelompok Ternak Sedyo Makmur (Nglengsi Wetan) & Sedyo Manunggal (Nglengsi Kulon).',
+        href: `/${locale}/partners`,
+        cta: 'Lihat Kolaborator',
+        show: visibility.partners,
+      },
+      {
+        title: 'Dokumentasi Kegiatan',
+        desc: 'Ikuti perkembangan pelatihan, pengobatan masal, dan pendampingan lapangan FKH UGM.',
+        href: `/${locale}/activities`,
+        cta: 'Lihat Kegiatan',
+        show: visibility.activities,
+      },
+    ].filter((c) => c.show);
+
     return (
       <>
         <SiteHeader locale={locale} />
@@ -30,7 +56,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
               <h1 className="display">Selamat Datang di Pusat Informasi Peternakan Banyurejo.</h1>
               <p className="text-white/85 text-lg">
                 Kolaborasi Aksara Peduli FKH UGM bersama Kelompok Ternak Sedyo Makmur (Nglengsi Wetan) &amp; Sedyo
-                Manunggal (Nglengsi Kulon). Jelajahi katalog produk dan dokumentasi kegiatan kami.
+                Manunggal (Nglengsi Kulon). Jelajahi katalog produk dan informasi terkini kami.
               </p>
               <div className="pt-2">
                 <Link href={`/${locale}/products`} className="btn btn-yellow">
@@ -42,27 +68,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           <section className="section">
             <div className="container">
               <div className="eyebrow mb-4">AKSES CEPAT</div>
-              <div className="grid md:grid-cols-3 gap-5">
-                {[
-                  {
-                    title: 'Katalog Produk & Ternak',
-                    desc: 'Lihat pakan complete feed, inovasi FKH UGM, serta pedet, pejantan, dan indukan siap jual.',
-                    href: `/${locale}/products`,
-                    cta: 'Buka Produk',
-                  },
-                  {
-                    title: 'Kolaborator Mitra',
-                    desc: 'Kenali Kelompok Ternak Sedyo Makmur (Nglengsi Wetan) & Sedyo Manunggal (Nglengsi Kulon).',
-                    href: `/${locale}/partners`,
-                    cta: 'Lihat Kolaborator',
-                  },
-                  {
-                    title: 'Dokumentasi Kegiatan',
-                    desc: 'Ikuti perkembangan pelatihan, pengobatan masal, dan pendampingan lapangan FKH UGM.',
-                    href: `/${locale}/activities`,
-                    cta: 'Lihat Kegiatan',
-                  },
-                ].map((c) => (
+              <div className={`grid gap-5 ${quickCards.length === 1 ? 'md:grid-cols-1 max-w-md' : quickCards.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
+                {quickCards.map((c) => (
                   <Link key={c.title} href={c.href} className="card card-hover p-6 flex flex-col justify-between">
                     <div>
                       <h2 className="h3 text-forest-900">{c.title}</h2>
@@ -87,36 +94,44 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
 
   const productShortcuts = [
     {
-      title: 'Pakan (Complete Feed)',
-      desc: 'Pakan komplit ruminansia 50 kg dengan komposisi nutrisi seimbang.',
-      href: `/${locale}/products?category=complete-feed`,
-      tag: 'Pakan (Complete Feed)',
-      img: '/images/aksara/complete-feed.jpg',
-      cta: 'Beli di Shopee / Tokopedia',
-    },
-    {
-      title: 'Inseminator (Deteksi Estrus & IB)',
-      desc: 'Paten Sederhana IDS000008279 — kamera deteksi estrus & inseminasi buatan.',
-      href: `/${locale}/products?category=alat-deteksi-estrus-ib`,
-      tag: 'Inseminator',
-      img: '/images/aksara/inseminator.jpg',
-      cta: 'Lihat Detail Inovasi',
-    },
-    {
-      title: 'Tali Medis (Penanganan Distokia)',
-      desc: 'Paten Indonesia IDP000089008 B — alat bantu penanganan distokia sesuai SOP.',
-      href: `/${locale}/products?category=tali-medis`,
-      tag: 'Tali Medis',
-      img: '/images/aksara/tali-medis.jpg',
-      cta: 'Lihat Detail Paten',
-    },
-    {
-      title: 'Pedet, Pejantan & Indukan Sapi',
-      desc: 'Ternak sapi sehat langsung dari Sedyo Makmur & Sedyo Manunggal.',
+      title: 'Pedet / Sapi Berkualitas',
+      sublabel: 'Kelompok Ternak Sedyo Makmur',
+      desc: 'Pedet dan sapi hasil pembibitan terpantau kesehatan serta manajemen reproduksinya oleh tim FKH UGM.',
       href: `/${locale}/products?category=pedet-sapi`,
-      tag: 'Ternak Sapi',
+      tag: 'Tersedia • Ternak',
+      pillClass: 'pill-green',
       img: '/images/aksara/pedet-sapi.jpg',
-      cta: 'Hubungi via WhatsApp',
+      meta: 'Nglengsi Wetan',
+    },
+    {
+      title: 'Complete Feed Sapi Potong',
+      sublabel: 'Kelompok Ternak Sedyo Manunggal',
+      desc: 'Formulasi pakan lengkap bernutrisi seimbang untuk mendukung penggemukan dan efisiensi pakan harian.',
+      href: `/${locale}/products?category=complete-feed`,
+      tag: 'Pakan Ternak',
+      pillClass: 'pill-green',
+      img: '/images/aksara/complete-feed.jpg',
+      meta: 'Nglengsi Kulon',
+    },
+    {
+      title: 'Tali Medis Penanganan Distokia',
+      sublabel: 'Inovasi FKH UGM • Paten IDP000089008 B',
+      desc: 'Alat bantu penanganan kasus kesulitan melahirkan (distokia) pada sapi untuk membantu keselamatan induk dan pedet.',
+      href: `/${locale}/products?category=tali-medis`,
+      tag: 'Showcase Penelitian',
+      pillClass: 'pill-yellow',
+      img: '/images/aksara/tali-medis.jpg',
+      meta: 'Teknologi Veteriner',
+    },
+    {
+      title: 'Alat Bantu Deteksi Estrus & IB',
+      sublabel: 'Inovasi FKH UGM • Paten IDS000008279',
+      desc: 'Perangkat kamera & monitor visualisasi organ reproduksi guna mendukung akurasi deteksi birahi dan inseminasi buatan.',
+      href: `/${locale}/products?category=alat-deteksi-estrus-ib`,
+      tag: 'Showcase Penelitian',
+      pillClass: 'pill-yellow',
+      img: '/images/aksara/inseminator.jpg',
+      meta: 'Teknologi Veteriner',
     },
   ];
 
@@ -126,10 +141,14 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       <main>
         {/* 1. HERO — AKSARA PEDULI */}
         <section className="relative overflow-hidden bg-forest-900 text-white">
-          <div className="relative min-h-[560px] flex items-center">
-            <img className="hero-image" src={hero} alt="Aksara Peduli FKH UGM di Kalurahan Banyurejo" />
-            <div className="hero-overlay" />
-            <div className="container relative z-10 py-20 grid lg:grid-cols-12 gap-10 items-end">
+          <div className="relative min-h-[480px] sm:min-h-[540px] flex items-center">
+            <img
+              className="absolute inset-0 w-full h-full object-cover"
+              src={hero}
+              alt="Aksara Peduli FKH UGM di Kalurahan Banyurejo"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-forest-950/90 via-forest-900/75 to-forest-900/50" />
+            <div className="container-page relative z-10 py-16 sm:py-20 grid lg:grid-cols-12 gap-10 items-end">
               <div className="lg:col-span-8">
                 <span className="pill bg-harvest text-forest-900 mb-6">
                   AKSARA PEDULI • FKH UGM • BANYUREJO, SLEMAN
@@ -346,103 +365,147 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           </div>
         </section>
 
-        {/* 3. KOLABORATOR MITRA (SEDYO MAKMUR & SEDYO MANUNGGAL) */}
-        <section className="section section-soft">
-          <div className="container">
+        {/* 3. KOLABORATOR MITRA (BACKGROUND PHOTO + HERO GRADIENT OVERLAY — 1:1 FIGMA Section/KolaboratorSingkat) */}
+        <section className="relative overflow-hidden bg-forest-950 py-14 sm:py-16">
+          <img
+            src={hero}
+            alt="Latar belakang kelompok ternak mitra Banyurejo"
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-forest-950/90 via-forest-900/78 to-forest-900/65" />
+
+          <div className="container relative z-10">
             <div className="flex flex-wrap items-end justify-between gap-5 mb-9">
-              <div>
-                <div className="eyebrow">KOLABORATOR MITRA</div>
-                <h2 className="h2 text-forest-900 mt-2">
-                  Bersama Kelompok Ternak Sedyo Makmur &amp; Sedyo Manunggal.
+              <div className="max-w-xl">
+                <div className="text-[11px] font-extrabold tracking-[0.14em] uppercase text-harvest">
+                  KOLABORATOR PETERNAK BANYUREJO
+                </div>
+                <h2 className="h2 text-white mt-2">
+                  Dua kelompok ternak mitra dengan peran saling melengkapi.
                 </h2>
               </div>
-              <div className="flex flex-wrap gap-3">
-                <Link href={`/${locale}/partners`} className="btn btn-outline">
-                  <Handshake size={16} /> Halaman Kolaborator
-                </Link>
-                <Link href={`/${locale}/activities`} className="btn btn-outline">
-                  <Camera size={16} /> Dokumentasi Kegiatan
-                </Link>
-              </div>
+              <Link
+                href={`/${locale}/partners`}
+                className="btn bg-white text-forest-900 hover:bg-ivory !rounded-full shadow-sm"
+              >
+                Lihat Halaman Kolaborator <ArrowUpRight size={15} />
+              </Link>
             </div>
-            <div className="grid md:grid-cols-2 gap-7">
+
+            <div className="grid md:grid-cols-2 gap-6 lg:gap-7">
               {[
                 {
                   name: 'Kelompok Ternak Sedyo Makmur',
                   slug: 'sedyo-makmur',
-                  tag: 'Padukuhan Nglengsi Wetan',
+                  badge: 'Pembibitan & Pedet',
+                  location: 'Nglengsi Wetan, Banyurejo, Tempel, Sleman',
                   img: '/images/aksara/sedyo-makmur.jpg',
-                  desc: 'Mitra kelompok ternak di Padukuhan Nglengsi Wetan, Banyurejo yang berfokus pada pemeliharaan, pembibitan sapi, dan produksi pedet.',
+                  desc: 'Berfokus pada pemeliharaan induk, manajemen reproduksi, serta pembibitan sapi hingga menghasilkan pedet berkualitas.',
+                  meta: '24 anggota • Aktif sejak 2019',
                 },
                 {
                   name: 'Kelompok Ternak Sedyo Manunggal',
                   slug: 'sedyo-manunggal',
-                  tag: 'Padukuhan Nglengsi Kulon',
+                  badge: 'Pemeliharaan & Penggemukan',
+                  location: 'Nglengsi Kulon, Banyurejo, Tempel, Sleman',
                   img: '/images/aksara/sedyo-manunggal.jpg',
-                  desc: 'Mitra kelompok ternak di Padukuhan Nglengsi Kulon, Banyurejo yang berfokus pada pemeliharaan, pakan, dan penggemukan sapi potong.',
+                  desc: 'Berfokus pada pemeliharaan, formulasi pakan complete feed, dan penggemukan sapi potong berbasis kandang kelompok.',
+                  meta: '30 anggota • Aktif sejak 2020',
                 },
               ].map((g) => (
-                <article className="card grid sm:grid-cols-2 overflow-hidden" key={g.slug}>
-                  <img
-                    src={g.img}
-                    alt={`Kolaborator ${g.name}`}
-                    className="w-full h-full min-h-[240px] object-cover"
-                  />
-                  <div className="p-6 flex flex-col justify-center">
-                    <span className="pill pill-green self-start">{g.tag}</span>
-                    <h3 className="h3 text-forest-900 mt-3">{g.name}</h3>
-                    <p className="text-sm text-muted mt-2">{g.desc}</p>
-                    <Link
-                      href={`/${locale}/partners/${g.slug}`}
-                      className="mt-4 font-extrabold text-forest-700 inline-flex items-center gap-2"
-                    >
-                      Lihat profil kolaborator <ArrowRight size={15} />
-                    </Link>
+                <Link
+                  key={g.slug}
+                  href={`/${locale}/partners/${g.slug}`}
+                  className="bg-white rounded-2xl border border-white/20 shadow-xl overflow-hidden flex flex-col sm:flex-row transition duration-200 hover:-translate-y-0.5"
+                >
+                  <div className="sm:w-[44%] shrink-0 bg-ivory">
+                    <img
+                      src={g.img}
+                      alt={`Kolaborator ${g.name}`}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-48 sm:h-full sm:min-h-[240px] object-cover"
+                    />
                   </div>
-                </article>
+                  <div className="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-4">
+                    <div>
+                      <span className="pill pill-green">{g.badge}</span>
+                      <h3 className="h3 text-forest-900 mt-3 leading-snug">{g.name}</h3>
+                      <div className="flex items-start gap-1.5 text-[11px] font-medium text-muted mt-1.5">
+                        <MapPin size={13} className="shrink-0 mt-0.5 text-forest-700" />
+                        <span>{g.location}</span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-muted mt-2.5 leading-relaxed">{g.desc}</p>
+                    </div>
+                    <div className="pt-3 border-t border-line/70 flex items-center justify-between gap-2 text-xs">
+                      <span className="text-muted font-medium">{g.meta}</span>
+                      <span className="inline-flex items-center gap-1 font-extrabold text-forest-800 shrink-0">
+                        Selengkapnya <ArrowRight size={13} />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 4. PRODUK UNGGULAN (4 KATEGORI — SWIPE CAROUSEL DI MOBILE, 4-COL DI DESKTOP) */}
-        <section className="section">
+        {/* 4. PRODUK & PROGRAM UNGGULAN (BACKGROUND PUTIH, TILE 2x2 DI DESKTOP, SWIPE CAROUSEL DI MOBILE) */}
+        <section className="section bg-white border-y border-line/70">
           <div className="container">
             <div className="flex flex-wrap items-end justify-between gap-4 mb-9">
-              <div>
-                <div className="eyebrow">PRODUK UNGGULAN • BANYUREJO LIVESTOCK HUB</div>
-                <h2 className="h2 text-forest-900 mt-2">Pakan, Inseminator, Tali Medis &amp; Ternak Sapi.</h2>
+              <div className="max-w-2xl">
+                <div className="eyebrow">PRODUK &amp; PROGRAM UNGGULAN</div>
+                <h2 className="h2 text-forest-900 mt-2">Empat produk &amp; inovasi dari Banyurejo.</h2>
+                <p className="text-sm text-muted mt-2.5 leading-relaxed">
+                  Katalog produk ternak, pakan complete feed, serta teknologi tepat guna hasil riset FKH UGM. Klik
+                  selengkapnya untuk membuka halaman Produk.
+                </p>
               </div>
-              <Link href={`/${locale}/products`} className="btn btn-primary">
-                Lihat Semua Produk <ArrowUpRight size={16} />
+              <Link href={`/${locale}/products`} className="btn btn-outline !rounded-full">
+                Buka Halaman Produk <ArrowUpRight size={15} />
               </Link>
             </div>
-            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-5">
+
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3.5 pb-3 -mx-4 px-4 no-scrollbar md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-2 md:gap-6">
               {productShortcuts.map((item) => (
                 <Link
                   key={item.title}
                   href={item.href}
-                  className="card card-hover overflow-hidden flex flex-col justify-between shrink-0 w-[272px] snap-start sm:w-auto"
+                  className="card card-hover overflow-hidden flex flex-col md:flex-row shrink-0 w-[285px] snap-start md:w-auto bg-white"
                 >
-                  <div>
+                  <div className="md:w-[42%] shrink-0 bg-ivory">
                     <img
                       src={item.img}
                       alt={item.title}
-                      className="w-full aspect-[16/10] object-cover border-b border-line"
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-44 md:h-full md:min-h-[215px] object-cover"
                     />
-                    <div className="p-4 sm:p-5">
-                      <span className="pill pill-green">{item.tag}</span>
-                      <h3 className="font-extrabold text-forest-900 text-base mt-2.5 leading-snug">{item.title}</h3>
-                      <p className="text-xs sm:text-sm text-muted mt-1.5 line-clamp-2">{item.desc}</p>
-                    </div>
                   </div>
-                  <div className="px-4 pb-4 sm:px-5 sm:pb-5 inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold text-forest-700">
-                    {item.cta} <ArrowRight size={14} />
+                  <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between gap-4">
+                    <div>
+                      <span className={`pill ${item.pillClass}`}>{item.tag}</span>
+                      <div className="text-[11px] font-semibold text-muted mt-2.5">{item.sublabel}</div>
+                      <h3 className="font-extrabold text-forest-900 text-base sm:text-[17px] mt-1 leading-snug">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-muted mt-2 leading-relaxed line-clamp-3">{item.desc}</p>
+                    </div>
+                    <div className="pt-3 border-t border-line/70 flex items-center justify-between gap-2 text-xs">
+                      <span className="text-muted font-medium">{item.meta}</span>
+                      <span className="inline-flex items-center gap-1 font-extrabold text-forest-800">
+                        Selengkapnya <ArrowRight size={13} />
+                      </span>
+                    </div>
                   </div>
                 </Link>
               ))}
             </div>
-            <div className="flex items-center justify-between text-xs text-muted mt-2 sm:hidden">
+
+            <div className="flex items-center justify-between text-xs text-muted mt-2 md:hidden">
               <div className="flex items-center gap-1.5">
                 <span className="w-5 h-1.5 rounded-full bg-forest-900" />
                 <span className="w-1.5 h-1.5 rounded-full bg-line" />
@@ -454,109 +517,94 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           </div>
         </section>
 
-        {/* 5. RISET & INOVASI */}
+        {/* 5. DOKUMENTASI KEGIATAN (KOLASE FOTO LAPANGAN — 1:1 DENGAN FIGMA) */}
         <section className="section section-soft">
           <div className="container">
-            <div className="flex flex-wrap items-end justify-between gap-5 mb-10">
+            <div className="flex flex-wrap items-end justify-between gap-5 mb-9">
               <div className="max-w-2xl">
-                <div className="eyebrow">RISET AKSARA &amp; FKH UGM</div>
+                <div className="eyebrow">DOKUMENTASI KEGIATAN</div>
                 <h2 className="h2 text-forest-900 mt-2">
-                  Teknologi veteriner tepat guna berbasis hasil penelitian.
+                  Jejak pendampingan &amp; kolaborasi di lapangan.
                 </h2>
                 <p className="text-muted mt-3">
-                  Inovasi ditampilkan sebagai informasi hasil penelitian. Ketersediaan komersial hanya diaktifkan setelah
-                  persetujuan resmi.
+                  Momen pengobatan masal ternak, pelatihan pakan, uji teknologi tepat guna, serta diskusi bersama
+                  pengurus kelompok di Banyurejo.
                 </p>
               </div>
-              <Link href={`/${locale}/research`} className="btn btn-outline">
-                Detail riset &amp; paten <ArrowUpRight size={16} />
+              <Link href={`/${locale}/activities`} className="btn btn-outline">
+                <Camera size={16} /> Lihat Dokumentasi Kegiatan <ArrowUpRight size={15} />
               </Link>
             </div>
-            <div className="grid md:grid-cols-2 gap-7">
+
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
               {[
                 {
-                  title: 'Tali Medis Penanganan Distokia',
-                  patent: 'Paten Indonesia IDP000089008 B',
-                  img: '/images/aksara/tali-medis.jpg',
-                  desc: 'Alat bantu penanganan kasus distokia pada ruminansia hasil riset Fakultas Kedokteran Hewan UGM.',
+                  src: '/images/aksara/pedet-sapi.jpg',
+                  caption: 'Pengobatan Masal & Pemeriksaan Sapi',
                 },
                 {
-                  title: 'Inseminator — Alat Bantu Deteksi Estrus & IB',
-                  patent: 'Paten Sederhana IDS000008279',
-                  img: '/images/aksara/inseminator.jpg',
-                  desc: 'Perangkat bantu visualisasi organ reproduksi untuk mendukung deteksi estrus dan pelaksanaan inseminasi buatan.',
+                  src: '/images/aksara/complete-feed.jpg',
+                  caption: 'Pelatihan Pembuatan Complete Feed',
                 },
-              ].map((i) => (
-                <div className="card grid sm:grid-cols-5 overflow-hidden" key={i.title}>
-                  <img src={i.img} alt={i.title} className="sm:col-span-2 w-full h-full min-h-[230px] object-cover" />
-                  <div className="sm:col-span-3 p-7 flex flex-col justify-center">
-                    <span className="pill pill-yellow self-start">Hasil Penelitian</span>
-                    <h3 className="h3 text-forest-900 mt-3">{i.title}</h3>
-                    <p className="text-xs font-bold text-forest-700 mt-2">{i.patent}</p>
-                    <p className="text-sm text-muted mt-3">{i.desc}</p>
-                    <Link
-                      href={`/${locale}/research`}
-                      className="font-extrabold text-forest-700 mt-5 inline-flex items-center gap-2"
-                    >
-                      Lihat profil riset <ArrowRight size={15} />
-                    </Link>
+                {
+                  src: '/images/aksara/inseminator.jpg',
+                  caption: 'Aplikasi Alat Deteksi Estrus & IB',
+                },
+                {
+                  src: '/images/aksara/tali-medis.jpg',
+                  caption: 'Pelatihan SOP Tali Medis Distokia',
+                },
+                {
+                  src: '/images/aksara/kegiatan-sosialisasi.jpg',
+                  caption: 'Sosialisasi Kesehatan & Reproduksi',
+                },
+                {
+                  src: '/images/aksara/kegiatan-usg.jpg',
+                  caption: 'Pemeriksaan Kebuntingan & USG',
+                },
+              ].map((photo) => (
+                <Link
+                  key={photo.caption}
+                  href={`/${locale}/activities`}
+                  className="group relative rounded-2xl overflow-hidden border border-line bg-ivory block"
+                >
+                  <img
+                    src={photo.src}
+                    alt={photo.caption}
+                    className="w-full aspect-[4/3] object-cover transition duration-300 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-3 sm:p-4">
+                    <div className="text-white text-xs sm:text-sm font-bold leading-snug">{photo.caption}</div>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 6. TIM AKSARA */}
-        <section className="section">
+        {/* 6. CLOSING CTA (1:1 DENGAN FIGMA) */}
+        <section className="section bg-white">
           <div className="container">
-            <div className="flex flex-wrap items-end justify-between gap-5 mb-9">
-              <div>
-                <div className="eyebrow">TIM AKSARA</div>
-                <h2 className="h2 text-forest-900 mt-2">
-                  Kolaborasi dosen pembimbing &amp; mahasiswa multidisiplin FKH UGM.
+            <div className="rounded-3xl bg-forest-900 text-white p-8 sm:p-12 lg:p-14 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+              <div className="max-w-2xl space-y-3">
+                <span className="pill bg-harvest text-forest-900">AKSARA PEDULI • FKH UGM</span>
+                <h2 className="h2 text-white">
+                  Bersama menguatkan kemandirian peternak di Kalurahan Banyurejo.
                 </h2>
+                <p className="text-white/80 text-sm sm:text-base">
+                  Kenali lebih dekat kelompok ternak mitra Sedyo Makmur &amp; Sedyo Manunggal, produk unggulan, serta
+                  arsip kegiatan Aksara Peduli FKH UGM.
+                </p>
               </div>
-              <Link href={`/${locale}/team`} className="btn btn-outline">
-                Lihat seluruh tim <ArrowUpRight size={16} />
-              </Link>
+              <div className="flex flex-wrap gap-3 shrink-0">
+                <Link href={`/${locale}/products`} className="btn btn-yellow">
+                  Buka Katalog Produk <ArrowRight size={16} />
+                </Link>
+                <Link href={`/${locale}/activities`} className="btn bg-white text-forest-900">
+                  Lihat Kegiatan
+                </Link>
+              </div>
             </div>
-            {teamMembers.length > 0 ? (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {teamMembers.map((m) => (
-                  <div key={m.id} className="card p-5">
-                    <span className="pill pill-green">{m.discipline}</span>
-                    <div className="font-extrabold text-forest-900 mt-3">{m.full_name}</div>
-                    <div className="text-xs text-muted mt-1">{m.role_id}</div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="grid md:grid-cols-3 gap-6">
-                {[
-                  {
-                    role: 'Dosen Pembimbing FKH UGM',
-                    desc: 'Mendampingi aspek kesehatan reproduksi, keamanan klinis, dan validasi ilmiah.',
-                  },
-                  {
-                    role: 'Tim Mahasiswa Pendamping Lapangan',
-                    desc: 'Memfasilitasi pelatihan peternak, formulasi pakan, dan pencatatan rutin ternak.',
-                  },
-                  {
-                    role: 'Tim Teknologi & Pemasaran Digital',
-                    desc: 'Mengembangkan etalase digital untuk menghubungkan peternak langsung ke pembeli.',
-                  },
-                ].map((g) => (
-                  <div key={g.role} className="card p-6">
-                    <div className="icon-tile mb-4">
-                      <Users size={20} />
-                    </div>
-                    <h3 className="font-extrabold text-forest-900">{g.role}</h3>
-                    <p className="text-sm text-muted mt-2">{g.desc}</p>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         </section>
       </main>

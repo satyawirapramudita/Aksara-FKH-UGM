@@ -3,11 +3,12 @@
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { triggerNavigationSkeleton } from '@/components/ui/navigation-progress';
 
 /**
- * Seller registration form.
+ * Seller self-registration form.
  * WhatsApp number is required; email is optional for sellers.
- * Account activates immediately upon successful registration.
+ * Self-registered accounts start in `pending` state and require Admin / Super Admin approval.
  */
 export default function RegisterForm() {
   const [form, setForm] = useState({
@@ -40,7 +41,8 @@ export default function RegisterForm() {
         setError(j.error || 'Pendaftaran gagal.');
         return;
       }
-      router.push('/seller/dashboard');
+      triggerNavigationSkeleton('/seller/pending');
+      router.push('/seller/pending');
       router.refresh();
     } catch {
       setError('Pendaftaran gagal. Periksa koneksi.');
@@ -53,7 +55,7 @@ export default function RegisterForm() {
     <div className="form-card card">
       <h1 className="h2 text-forest-900">Daftar Penjual</h1>
       <p className="text-sm text-muted mt-2">
-        Daftar dengan nomor WhatsApp aktif dan langsung mulai mengelola listing ternak (Pedet, Pejantan, Indukan).
+        Daftar dengan nomor WhatsApp aktif. Akun akan diverifikasi dan disetujui oleh Admin sebelum dapat mengelola listing ternak.
       </p>
       <form className="space-y-4 mt-6" onSubmit={submit}>
         <div className="field">
@@ -103,13 +105,13 @@ export default function RegisterForm() {
         <div className="field">
           <label className="label">Kelompok ternak *</label>
           <select className="input" value={form.groupSlug} onChange={(e) => set('groupSlug', e.target.value)}>
-            <option value="sedyo-makmur">Sedyo Makmur</option>
-            <option value="sedyo-manunggal">Sedyo Manunggal</option>
+            <option value="sedyo-makmur">Sedyo Makmur (Padukuhan Nglengsi Wetan)</option>
+            <option value="sedyo-manunggal">Sedyo Manunggal (Padukuhan Nglengsi Kulon)</option>
           </select>
         </div>
         {error && <div className="notice notice-red">{error}</div>}
         <button className="btn btn-primary w-full" disabled={busy}>
-          {busy ? 'Mendaftarkan...' : 'Daftar & Masuk Portal'}
+          {busy ? 'Mendaftarkan...' : 'Daftar & Ajukan Persetujuan'}
         </button>
       </form>
       <div className="text-sm text-center text-muted mt-6">

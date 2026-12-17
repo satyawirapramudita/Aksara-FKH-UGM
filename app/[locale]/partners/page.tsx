@@ -1,7 +1,9 @@
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
-import { ArrowRight, MapPin, Users, CalendarDays, Building2 } from 'lucide-react';
+import { isCmsPageVisible } from '@/lib/queries';
+import { ArrowRight, MapPin, Users, CalendarDays, Building2, ExternalLink } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +16,7 @@ export const dynamic = 'force-dynamic';
  * - Institutional partner footer band (Pemerintah Kalurahan Banyurejo & FKH UGM)
  */
 export default async function Partners({ params }: { params: Promise<{ locale: string }> }) {
+  if (!isCmsPageVisible('partners')) notFound();
   const { locale } = await params;
 
   const collaborators = [
@@ -27,6 +30,7 @@ export default async function Partners({ params }: { params: Promise<{ locale: s
       p1: 'Kelompok ternak yang berfokus pada pemeliharaan induk sapi, manajemen kesehatan reproduksi, dan pembibitan hingga menghasilkan pedet berkualitas.',
       p2: 'Bersama tim Aksara Peduli FKH UGM, kelompok ini melaksanakan pengobatan masal sapi, pemeriksaan dini & kebuntingan, pencatatan riwayat ternak, serta pemasaran digital produk pedet.',
       cta: 'Lihat Produk Sedyo Makmur',
+      mapsUrl: 'https://maps.app.goo.gl/iKLAETP3N8XUjnfo7',
       img: '/images/aksara/sedyo-makmur.jpg',
       alt: 'Anggota Kelompok Ternak Sedyo Makmur bersama tim Aksara Peduli FKH UGM',
       reverse: false,
@@ -56,6 +60,7 @@ export default async function Partners({ params }: { params: Promise<{ locale: s
       p1: 'Kelompok ternak yang berfokus pada pemeliharaan dan penggemukan sapi potong berbasis efisiensi pakan serta pengelolaan kandang kelompok.',
       p2: 'Kolaborasi bersama FKH UGM mencakup pelatihan formulasi pakan complete feed, evaluasi pertambahan bobot badan, penguatan administrasi kelompok, hingga penerapan alat deteksi estrus dini.',
       cta: 'Lihat Produk Sedyo Manunggal',
+      mapsUrl: 'https://maps.app.goo.gl/GTEtu3hQAQMfJezC8',
       img: '/images/aksara/sedyo-manunggal.jpg',
       alt: 'Anggota Kelompok Ternak Sedyo Manunggal di kandang Padukuhan Nglengsi Kulon',
       reverse: true,
@@ -87,10 +92,10 @@ export default async function Partners({ params }: { params: Promise<{ locale: s
             <img
               src="/images/aksara/hero-aksara.jpg"
               alt="Kelompok Ternak Mitra di Kalurahan Banyurejo"
-              className="hero-image"
+              className="absolute inset-0 w-full h-full object-cover"
             />
-            <div className="hero-overlay" />
-            <div className="container relative z-10 py-14 sm:py-16">
+            <div className="absolute inset-0 bg-gradient-to-r from-forest-950/90 via-forest-900/75 to-forest-900/50" />
+            <div className="container-page relative z-10 py-14 sm:py-16">
               <div className="text-[11px] font-extrabold tracking-widest uppercase text-harvest">
                 KOLABORATOR PROGRAM • AKSARA PEDULI FKH UGM
               </div>
@@ -112,6 +117,18 @@ export default async function Partners({ params }: { params: Promise<{ locale: s
                 <div className={`lg:col-span-6 space-y-4 ${c.reverse ? 'lg:order-2' : 'lg:order-1'}`}>
                   <span className="pill pill-green">{c.badge}</span>
                   <h2 className="h2 text-forest-900">{c.name}</h2>
+
+                  {/* Mobile-only photo directly below collaborator name */}
+                  <div className="lg:hidden rounded-2xl overflow-hidden border border-line shadow-sm bg-ivory">
+                    <img
+                      src={c.img}
+                      alt={c.alt}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full aspect-[16/10] object-cover"
+                    />
+                  </div>
+
                   <div className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-forest-700">
                     <MapPin size={16} className="shrink-0 mt-0.5" />
                     <span>{c.location}</span>
@@ -126,19 +143,29 @@ export default async function Partners({ params }: { params: Promise<{ locale: s
                   </div>
                   <p className="text-sm text-muted leading-relaxed">{c.p1}</p>
                   <p className="text-sm text-muted leading-relaxed">{c.p2}</p>
-                  <div className="pt-2">
+                  <div className="pt-2 flex flex-wrap items-center gap-3">
                     <Link href={`/${locale}/products?group=${c.slug}`} className="btn btn-primary">
                       {c.cta} <ArrowRight size={16} />
                     </Link>
+                    <a
+                      href={c.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-outline"
+                    >
+                      <MapPin size={16} /> Lihat di Maps <ExternalLink size={14} />
+                    </a>
                   </div>
                 </div>
 
-                {/* Photo Column */}
-                <div className={`lg:col-span-6 ${c.reverse ? 'lg:order-1' : 'lg:order-2'}`}>
+                {/* Desktop Photo Column */}
+                <div className={`hidden lg:block lg:col-span-6 ${c.reverse ? 'lg:order-1' : 'lg:order-2'}`}>
                   <div className="rounded-2xl overflow-hidden border border-line shadow-sm bg-ivory">
                     <img
                       src={c.img}
                       alt={c.alt}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full aspect-[16/10] object-cover"
                     />
                   </div>

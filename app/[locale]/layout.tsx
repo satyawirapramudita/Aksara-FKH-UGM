@@ -1,10 +1,15 @@
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import AutoPageView from '@/components/auto-page-view';
+import { PublicVisibilityProvider } from '@/components/public-visibility-context';
+import { getPublicPageVisibility } from '@/lib/queries';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * Locale layout — this project is strictly Bahasa Indonesia only (/id).
- * Any non-Indonesian locale route (such as /en) is redirected to /id.
+ * Injects live Super Admin CMS visibility for the 4 main public pages
+ * (Home, Kolaborator, Kegiatan, Produk) into all public client headers.
  */
 export default async function LocaleLayout({
   children,
@@ -17,10 +22,11 @@ export default async function LocaleLayout({
   if (locale !== 'id') {
     redirect('/id');
   }
+  const visibility = getPublicPageVisibility();
   return (
-    <>
+    <PublicVisibilityProvider value={visibility}>
       <AutoPageView />
       {children}
-    </>
+    </PublicVisibilityProvider>
   );
 }

@@ -128,6 +128,12 @@ const products = [
     patent: null,
     safety: null,
     img: '/images/aksara/complete-feed.jpg',
+    gallery: [
+      '/images/aksara/complete-feed.jpg',
+      '/images/aksara/sedyo-manunggal.jpg',
+      '/images/aksara/kegiatan-sosialisasi.jpg',
+      '/images/aksara/sedyo-makmur.jpg',
+    ],
     shopee: 'https://shopee.co.id/banyurejo-complete-feed',
   },
   {
@@ -154,6 +160,12 @@ const products = [
     patent: 'IDS000008279',
     safety: 'Penggunaan mengikuti SOP keamanan veteriner dan supervisi tenaga kompeten FKH UGM.',
     img: '/images/aksara/inseminator.jpg',
+    gallery: [
+      '/images/aksara/inseminator.jpg',
+      '/images/aksara/kegiatan-sinkronisasi.jpg',
+      '/images/aksara/kegiatan-usg.jpg',
+      '/images/aksara/sedyo-manunggal.jpg',
+    ],
     shopee: null,
   },
   {
@@ -180,6 +192,12 @@ const products = [
     patent: 'IDP000089008 B',
     safety: 'Informasi ini bukan pengganti tindakan klinis dokter hewan. Penggunaan wajib sesuai SOP.',
     img: '/images/aksara/tali-medis.jpg',
+    gallery: [
+      '/images/aksara/tali-medis.jpg',
+      '/images/aksara/kegiatan-sosialisasi.jpg',
+      '/images/aksara/sedyo-makmur.jpg',
+      '/images/aksara/hero-aksara.jpg',
+    ],
     shopee: null,
   },
   {
@@ -206,6 +224,12 @@ const products = [
     patent: null,
     safety: null,
     img: '/images/aksara/pedet-sapi.jpg',
+    gallery: [
+      '/images/aksara/pedet-sapi.jpg',
+      '/images/aksara/pejantan-sapi.jpg',
+      '/images/aksara/indukan-sapi.jpg',
+      '/images/aksara/sedyo-makmur.jpg',
+    ],
     shopee: null,
   },
   {
@@ -232,6 +256,12 @@ const products = [
     patent: null,
     safety: null,
     img: '/images/aksara/pejantan-sapi.jpg',
+    gallery: [
+      '/images/aksara/pejantan-sapi.jpg',
+      '/images/aksara/pedet-sapi.jpg',
+      '/images/aksara/kegiatan-sinkronisasi.jpg',
+      '/images/aksara/sedyo-makmur.jpg',
+    ],
     shopee: null,
   },
   {
@@ -258,6 +288,12 @@ const products = [
     patent: null,
     safety: null,
     img: '/images/aksara/indukan-sapi.jpg',
+    gallery: [
+      '/images/aksara/indukan-sapi.jpg',
+      '/images/aksara/kegiatan-usg.jpg',
+      '/images/aksara/pedet-sapi.jpg',
+      '/images/aksara/sedyo-manunggal.jpg',
+    ],
     shopee: null,
   },
 ];
@@ -309,7 +345,10 @@ for (const p of products) {
     published_at: now,
   });
   delMedia.run(p.id);
-  insMedia.run(`media-${p.id}-0`, p.id, p.img, p.title, 0);
+  const photos = p.gallery && p.gallery.length ? p.gallery : [p.img];
+  photos.forEach((url, idx) => {
+    insMedia.run(`media-${p.id}-${idx}`, p.id, url, `${p.title} (${idx + 1})`, idx);
+  });
   if (p.shopee) {
     delLinks.run(p.id);
     insLink.run(`link-${p.id}-shopee`, p.id, p.shopee);

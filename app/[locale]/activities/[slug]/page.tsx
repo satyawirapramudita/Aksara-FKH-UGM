@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import { getDb } from '@/lib/db';
+import { isCmsPageVisible } from '@/lib/queries';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,7 @@ export default async function ActivityDetail({
 }: {
   params: Promise<{ locale: string; slug: string }>;
 }) {
+  if (!isCmsPageVisible('activities')) notFound();
   const { locale, slug } = await params;
   const db = getDb();
 

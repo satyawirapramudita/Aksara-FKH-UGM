@@ -1,2 +1,75 @@
-import SiteHeader from '@/components/site-header';import SiteFooter from '@/components/site-footer';import { ShieldCheck, ExternalLink } from 'lucide-react';
-export default async function Privacy({params}:{params:Promise<{locale:string}>}){const {locale}=await params;return <><SiteHeader locale={locale}/><main><section className="page-band"><div className="container"><div className="eyebrow">PRIVACY & TRANSPARENCY</div><h1 className="h1 text-forest-900 mt-3">Pemberitahuan privasi.</h1><p className="text-muted mt-4 max-w-2xl">Informasi mengenai data yang digunakan pada website Banyurejo Livestock Hub.</p></div></section><section className="section"><div className="container max-w-4xl space-y-5"><article className="surface p-6"><h2 className="h3 text-forest-900">1. Tanpa pembayaran daring</h2><p className="text-sm text-muted mt-3">Website ini tidak mengumpulkan data kartu pembayaran, rekening bank, atau memproses pembayaran, checkout, dan pengiriman.</p></article><article className="surface p-6"><h2 className="h3 text-forest-900">2. Tautan eksternal</h2><p className="text-sm text-muted mt-3">Klik ke WhatsApp, Shopee, atau Tokopedia dapat dicatat sebagai statistik anonim untuk evaluasi program. Transaksi dilanjutkan di platform eksternal.</p></article><article className="surface p-6"><h2 className="h3 text-forest-900">3. Data peternak dan pemilik ternak</h2><p className="text-sm text-muted mt-3">Identitas dan nomor kontak pemilik hanya boleh digunakan setelah memperoleh persetujuan dan verifikasi. Nomor kontak tidak ditampilkan melalui query publik langsung.</p></article><article className="surface p-6"><h2 className="h3 text-forest-900">4. Data analitik dan keamanan</h2><p className="text-sm text-muted mt-3">Website dapat mencatat halaman yang dikunjungi, kanal tautan keluar, dan log audit administrator untuk menjaga fungsi sistem. Pengelolaan final harus mengikuti kebijakan privasi yang disetujui pengelola program.</p></article><article className="notice"><ShieldCheck size={17} className="inline mr-2"/>Pemberitahuan ini merupakan draf awal untuk implementasi dan perlu ditinjau oleh penanggung jawab program sebelum peluncuran publik.</article></div></section></main><SiteFooter locale={locale}/></>}
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
+import SiteHeader from '@/components/site-header';
+import SiteFooter from '@/components/site-footer';
+
+/**
+ * Public Privacy Notice page (/id/privacy).
+ * Simplified single-document layout with back-to-home navigation on the top left.
+ */
+export default async function Privacy({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+
+  return (
+    <>
+      <SiteHeader locale={locale} />
+      <main className="bg-ivory">
+        <section className="page-band">
+          <div className="container">
+            <Link
+              href={`/${locale}`}
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-forest-800 hover:text-forest-900 mb-5"
+            >
+              <ArrowLeft size={14} /> Kembali ke Halaman Utama
+            </Link>
+            <div className="eyebrow">PRIVASI &amp; TRANSPARANSI</div>
+            <h1 className="h1 text-forest-900 mt-2">Pemberitahuan Privasi</h1>
+            <p className="text-muted mt-3 max-w-2xl text-sm sm:text-base">
+              Informasi mengenai pengelolaan data pada website Banyurejo Livestock Hub (Aksara Peduli FKH UGM).
+            </p>
+          </div>
+        </section>
+
+        <section className="section">
+          <div className="container max-w-3xl">
+            <article className="card p-6 sm:p-10 space-y-5 text-sm sm:text-[15px] leading-relaxed text-muted">
+              <p>
+                <strong className="text-forest-900">Tanpa pembayaran daring.</strong> Website Banyurejo Livestock Hub
+                berfungsi sebagai etalase informasi dan katalog produk. Website ini tidak mengumpulkan data kartu
+                pembayaran, nomor rekening bank, maupun memproses transaksi pembayaran, checkout, dan pengiriman barang
+                secara langsung.
+              </p>
+
+              <p>
+                <strong className="text-forest-900">Tautan eksternal.</strong> Interaksi klik menuju layanan eksternal
+                seperti WhatsApp, Shopee, atau Tokopedia dapat dicatat sebagai statistik anonim untuk keperluan evaluasi
+                program pemberdayaan. Seluruh komunikasi dan transaksi selanjutnya berlangsung langsung pada platform
+                eksternal tersebut.
+              </p>
+
+              <p>
+                <strong className="text-forest-900">Data peternak dan pemilik ternak.</strong> Identitas dan nomor
+                kontak penanggung jawab ternak hanya digunakan setelah memperoleh persetujuan dan verifikasi dalam
+                program. Nomor kontak tidak ditampilkan secara terbuka pada daftar publik dan hanya diteruskan melalui
+                tautan penghubung resmi saat calon pembeli menekan tombol hubungi.
+              </p>
+
+              <p>
+                <strong className="text-forest-900">Data analitik dan keamanan.</strong> Untuk menjaga keandalan dan
+                keamanan sistem, website mencatat statistik kunjungan halaman, kanal tautan keluar secara agregat, serta
+                log audit aktivitas administrator. Pengelolaan data mengikuti kebijakan privasi yang disetujui oleh
+                pengelola program Aksara Peduli FKH UGM.
+              </p>
+
+              <p className="pt-4 border-t border-line text-xs text-muted/90">
+                Pemberitahuan ini merupakan dokumen transparansi penggunaan data untuk implementasi Banyurejo Livestock
+                Hub dan dapat diperbarui sewaktu-waktu oleh penanggung jawab program.
+              </p>
+            </article>
+          </div>
+        </section>
+      </main>
+      <SiteFooter locale={locale} />
+    </>
+  );
+}

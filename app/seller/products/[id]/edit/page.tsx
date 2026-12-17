@@ -9,15 +9,18 @@ export const dynamic = 'force-dynamic';
 export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
   const user = await getSession();
   if (!user) redirect('/auth/login');
-  if (!['seller', 'admin', 'super_admin'].includes(user.role) || !user.partnerGroupId) redirect('/seller/dashboard');
+  if (!['seller', 'admin', 'super_admin'].includes(user.role)) redirect('/seller/dashboard');
+
+  const isAdmin = user.role === 'admin' || user.role === 'super_admin';
+  if (!isAdmin && !user.partnerGroupId) redirect('/seller/dashboard');
 
   const { id } = await params;
   const db = getDb();
   const p = db
     .prepare(
-      `SELECT p.*, c.slug category_slug,
-              o.display_name owner_name, o.whatsapp_number owner_whatsapp,
-              o.consent_status owner_consent, o.contact_seller_id
+      `SELECT p.*, c.slug AS category_slug,
+              o.display_name AS owner_name, o.whatsapp_number AS owner_whatsapp,
+              o.consent_status AS owner_consent, o.contact_seller_id
        FROM products p
        JOIN categories c ON c.id=p.category_id
        LEFT JOIN owner_profiles o ON o.id=p.owner_profile_id
@@ -26,7 +29,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
     .get(id) as any;
 
   if (!p) notFound();
-  if (user.role === 'seller' && (p.created_by !== user.id || p.partner_group_id !== user.partnerGroupId)) notFound();
+  if (!isAdmin && (p.created_by !== user.id || p.partner_group_id !== user.partnerGroupId)) notFound();
 
   const media = db.prepare(`SELECT url FROM product_media WHERE product_id=? ORDER BY sort_order`).all(id) as any[];
   const links = db
@@ -44,21 +47,26 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
   };
 
   return (
-    <DashboardShell user={user} active="/seller/products">
-      <div className="mb-7">
-        <div className="eyebrow">SELLER WORKSPACE</div>
-        <h1 className="h1 text-forest-900 mt-2">Perbarui Listing Produk</h1>
-        <p className="text-sm text-muted mt-2">
-          Perubahan data Pedet, Pejantan, dan Indukan langsung diperbarui di halaman utama dan katalog, dengan histori perubahan yang tetap dapat dikelola admin.
+    <DashboardShell
+      mode={isAdmin ? 'admin' : 'seller'}
+      user={user}
+      active={isAdmin ? '/admin/reviews' : '/seller/products'}
+    >
+      <div className="mb-6">
+        <div className="eyebrow">{isAdmin ? 'ADMIN PORTAL • TERNAK SAPI' : 'PORTAL PENJUAL'}</div>
+        <h1 className="h1 text-forest-900 mt-1.5">Edit Ternak Sapi</h1>
+        <p className="text-sm text-muted mt-1.5">
+          Perubahan data Pedet, Pejantan, dan Indukan langsung diperbarui di katalog publik.
         </p>
       </div>
       <NewProductForm
-        groupId={user.partnerGroupId}
+        groupId={p.partner_group_id || user.partnerGroupId || 'group-sedyo-makmur'}
         product={product}
         currentSeller={{
           id: user.id,
           displayName: sellerRow?.display_name || user.displayName,
           whatsappNumber: sellerRow?.whatsapp_number || '',
+          role: user.role,
         }}
       />
     </DashboardShell>

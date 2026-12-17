@@ -140,7 +140,9 @@ export default function SellerProductsClient({ products }: { products: any[] }) 
                         title: p.title_id,
                       })
                     }
-                    className="btn btn-yellow flex-1 !min-h-[38px] !py-1.5 !px-3 !text-xs"
+                    className={`btn flex-1 !min-h-[38px] !py-1.5 !px-3 !text-xs ${
+                      isSold ? 'btn-primary' : 'btn-yellow'
+                    }`}
                   >
                     {isSold ? 'Tandai Tersedia' : 'Tandai Terjual'}
                   </button>

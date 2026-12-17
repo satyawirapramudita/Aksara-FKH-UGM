@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState, FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, FormEvent } from 'react';
 import Link from 'next/link';
-import { RefreshCw, Plus, Trash2, X, CheckCircle2, Package } from 'lucide-react';
-import { formatCurrency, isSellerLivestockCategory } from '@/lib/utils';
+import { RefreshCw, Plus, X, CheckCircle2, Package } from 'lucide-react';
+import AdminProductCard from '@/components/admin-product-card';
 
 type NonCattleForm = {
   id?: string;
@@ -77,7 +77,7 @@ export default function AdminReviewsClient() {
     setError('');
   }
 
-  function openEditNonCattle(p: any) {
+  const openEditNonCattle = useCallback((p: any) => {
     setForm({
       id: p.id,
       categorySlug: p.category_slug,
@@ -92,7 +92,25 @@ export default function AdminReviewsClient() {
     setShowForm(true);
     setMessage('');
     setError('');
-  }
+  }, []);
+
+  const handleProductPatched = useCallback(
+    (id: string, patch: Record<string, any>, toastMessage: string) => {
+      setRows((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+      setError('');
+      setMessage(toastMessage);
+    },
+    []
+  );
+
+  const handleCardError = useCallback((msg: string) => {
+    setMessage('');
+    setError(msg);
+  }, []);
+
+  const handleRequestDelete = useCallback((target: { id: string; title: string }) => {
+    setDeleteTarget(target);
+  }, []);
 
   async function saveNonCattle(e: FormEvent) {
     e.preventDefault();
@@ -134,27 +152,6 @@ export default function AdminReviewsClient() {
     }
   }
 
-  async function toggleAvailability(p: any) {
-    setBusy(p.id);
-    setError('');
-    try {
-      const nextStatus = p.availability_status === 'sold' ? 'available' : 'sold';
-      const r = await fetch(`/api/products/${p.id}/availability`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ availability: nextStatus }),
-      });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error);
-      setMessage(`Status "${p.title_id}" diubah menjadi ${nextStatus === 'sold' ? 'Terjual' : 'Tersedia'}.`);
-      await load();
-    } catch (e: any) {
-      setError(e.message || 'Gagal mengubah status produk.');
-    } finally {
-      setBusy(null);
-    }
-  }
-
   async function confirmDelete() {
     if (!deleteTarget) return;
     setBusy(deleteTarget.id);
@@ -163,9 +160,11 @@ export default function AdminReviewsClient() {
       const r = await fetch(`/api/products/${deleteTarget.id}`, { method: 'DELETE' });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
-      setMessage(`Produk "${deleteTarget.title}" berhasil dihapus.`);
+      const removedId = deleteTarget.id;
+      const removedTitle = deleteTarget.title;
+      setRows((prev) => prev.filter((item) => item.id !== removedId));
+      setMessage(`Produk "${removedTitle}" berhasil dihapus.`);
       setDeleteTarget(null);
-      await load();
     } catch (e: any) {
       setError(e.message || 'Gagal menghapus produk.');
     } finally {
@@ -350,86 +349,21 @@ export default function AdminReviewsClient() {
         ))}
       </div>
 
-      {/* UNIFORM PRODUCT LIST (MATCHING SELLER M5 & D5 CARDS) */}
+      {/* ISOLATED MICRO-FRONTEND PRODUCT CARDS (PER-CARD RELOAD ONLY) */}
       {loading ? (
         <div className="empty">Memuat daftar produk...</div>
       ) : filtered.length ? (
         <div className="grid md:grid-cols-2 gap-4">
-          {filtered.map((p) => {
-            const isCattle = isSellerLivestockCategory(p.category_slug);
-            const isSold = p.availability_status === 'sold';
-            return (
-              <article className="card p-4 sm:p-5 flex flex-col gap-3.5" key={p.id}>
-                <div className="flex gap-3.5 items-start">
-                  <img
-                    src={p.image_url || '/images/aksara/pedet-sapi.jpg'}
-                    className="w-20 h-20 sm:w-24 sm:h-24 object-cover rounded-xl shrink-0 border border-line"
-                    alt={p.title_id}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap gap-1.5">
-                      <span className="pill pill-green">{p.category_name}</span>
-                      <span className={`pill ${isSold ? 'pill-gray' : 'pill-yellow'}`}>
-                        {isSold ? 'Terjual' : 'Tersedia'}
-                      </span>
-                    </div>
-                    <h3 className="font-extrabold text-forest-900 text-sm sm:text-base mt-1.5 leading-snug">
-                      {p.title_id}
-                    </h3>
-                    <div className="text-xs text-muted mt-1">
-                      {isCattle
-                        ? [p.owner_name || p.group_name, p.age_months != null ? `${p.age_months} bln` : null, p.body_weight_kg != null ? `${p.body_weight_kg} kg` : null]
-                            .filter(Boolean)
-                            .join(' • ')
-                        : `Dikelola Admin • ${p.commercialization_status === 'approved' ? 'Komersial' : 'Showcase Riset'}`}
-                    </div>
-                    <div className="font-extrabold text-sm text-forest-900 mt-1.5">
-                      {p.price_amount_idr
-                        ? `${formatCurrency(p.price_amount_idr, 'id')}${p.price_unit ? ` ${p.price_unit}` : ''}`
-                        : isCattle
-                        ? 'Hubungi untuk harga'
-                        : 'Showcase Riset'}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 pt-2 border-t border-line">
-                  {isCattle ? (
-                    <Link
-                      href={`/seller/products/${p.id}/edit`}
-                      className="btn btn-outline !min-h-[38px] !py-1.5 !px-3.5 !text-xs"
-                    >
-                      Edit
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => openEditNonCattle(p)}
-                      className="btn btn-outline !min-h-[38px] !py-1.5 !px-3.5 !text-xs"
-                    >
-                      Edit
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    disabled={busy === p.id}
-                    onClick={() => toggleAvailability(p)}
-                    className="btn btn-yellow flex-1 !min-h-[38px] !py-1.5 !px-3 !text-xs"
-                  >
-                    {isSold ? 'Tandai Tersedia' : 'Tandai Terjual'}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy === p.id}
-                    onClick={() => setDeleteTarget({ id: p.id, title: p.title_id })}
-                    className="btn btn-outline !min-h-[38px] !py-1.5 !px-3 !text-xs !text-red-700 !border-red-200 !bg-red-50/60"
-                  >
-                    <Trash2 size={13} /> Hapus
-                  </button>
-                </div>
-              </article>
-            );
-          })}
+          {filtered.map((p) => (
+            <AdminProductCard
+              key={p.id}
+              product={p}
+              onEditNonCattle={openEditNonCattle}
+              onRequestDelete={handleRequestDelete}
+              onProductPatched={handleProductPatched}
+              onError={handleCardError}
+            />
+          ))}
         </div>
       ) : (
         <div className="empty">

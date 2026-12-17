@@ -3,7 +3,6 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { getDb, audit } from '@/lib/db';
-import { createSession } from '@/lib/auth';
 import { normalizeIndonesianPhone, isValidIndonesianPhone } from '@/lib/utils';
 
 const schema = z.object({
@@ -18,15 +17,15 @@ const schema = z.object({
   whatsapp: z
     .string()
     .trim()
-    .min(9)
-    .max(16)
-    .refine(isValidIndonesianPhone, 'Nomor WhatsApp harus berupa nomor Indonesia yang valid.'),
+    .min(9, 'Nomor WhatsApp minimal 9 digit (contoh: 081234567890 atau +6281234567890).')
+    .max(16, 'Nomor WhatsApp maksimal 16 digit.')
+    .refine(isValidIndonesianPhone, 'Nomor WhatsApp harus diawali 08 atau +628 yang valid.'),
   groupSlug: z.enum(['sedyo-makmur', 'sedyo-manunggal']),
 });
 
 /**
  * POST /api/auth/register
- * Registers a new seller account immediately as active (no admin approval wait).
+ * Registers a new seller account in `pending` state awaiting Admin / Super Admin approval.
  * Email is optional for sellers; Indonesian WhatsApp number is the primary required identifier.
  */
 export async function POST(req: NextRequest) {
@@ -67,19 +66,10 @@ export async function POST(req: NextRequest) {
       `INSERT INTO users (
         id, email, password_hash, display_name, role, account_status,
         partner_group_id, whatsapp_number, whatsapp_verified
-      ) VALUES (?, ?, ?, ?, 'seller', 'active', ?, ?, 1)`
+      ) VALUES (?, ?, ?, ?, 'pending_seller', 'pending', ?, ?, 0)`
     ).run(id, storedEmail, bcrypt.hashSync(input.password, 10), input.displayName, group.id, normalizedWa);
 
-    await createSession({
-      id,
-      email: storedEmail || normalizedWa,
-      displayName: input.displayName,
-      role: 'seller',
-      accountStatus: 'active',
-      partnerGroupId: group.id,
-    });
-
-    audit(id, 'seller.registered', 'user', id, {
+    audit(id, 'seller.registered_pending', 'user', id, {
       groupSlug: input.groupSlug,
       hasEmail: Boolean(cleanedEmail),
     });
@@ -87,8 +77,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         ok: true,
-        status: 'active',
-        message: 'Pendaftaran berhasil! Akun peternak langsung aktif.',
+        status: 'pending',
+        message: 'Pendaftaran berhasil! Akun Anda menunggu persetujuan Admin sebelum aktif.',
       },
       { status: 201 }
     );

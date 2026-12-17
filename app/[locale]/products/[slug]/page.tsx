@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import OutboundLink from '@/components/outbound-link';
+import ProductGallery from '@/components/product-gallery';
 import { getProductBySlug } from '@/lib/queries';
 import { formatCurrency, isSellerLivestockCategory } from '@/lib/utils';
 import { BadgeCheck, ChevronRight, ShieldCheck, ExternalLink, ArrowLeft } from 'lucide-react';
@@ -26,13 +27,21 @@ export default async function ProductDetail({
   if (!p) notFound();
 
   const links = (p.marketplaceLinks || []) as Array<{ channel: string; url: string }>;
-  const mediaList: Array<{ id: string; url: string; alt: string | null }> = p.media || [];
-  const mainImage =
-    mediaList[0]?.url ||
-    p.imageUrl ||
-    'https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=1200&q=80';
+  const mediaList: Array<{ id: string; url: string; alt: string | null }> =
+    p.media && p.media.length > 0
+      ? p.media
+      : [
+          {
+            id: 'main',
+            url:
+              p.imageUrl ||
+              'https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=1200&q=80',
+            alt: p.imageAlt || p.title,
+          },
+        ];
 
   const available = p.availability === 'available';
+  const isSold = p.availability === 'sold';
   const isCattle = isSellerLivestockCategory(p.category);
   const isInnovation = p.category === 'tali-medis' || p.category === 'alat-deteksi-estrus-ib';
   const isResearchShowcase = isInnovation && p.commercialization !== 'approved';
@@ -61,28 +70,7 @@ export default async function ProductDetail({
           <div className="grid lg:grid-cols-12 gap-8 items-start">
             {/* LEFT COLUMN: GALLERY + HEALTH / SPECS */}
             <div className="lg:col-span-7 space-y-5">
-              <div className="rounded-2xl overflow-hidden bg-white border border-line">
-                <img
-                  src={mainImage}
-                  alt={p.isDemo ? 'Gambar demonstrasi' : p.imageAlt || p.title}
-                  className="w-full aspect-[4/3] object-cover"
-                />
-              </div>
-
-              {mediaList.length > 1 && (
-                <div className="grid grid-cols-4 gap-3">
-                  {mediaList.slice(0, 4).map((m, idx) => (
-                    <div
-                      key={m.id}
-                      className={`rounded-xl overflow-hidden border bg-white ${
-                        idx === 0 ? 'border-2 border-forest-900' : 'border-line'
-                      }`}
-                    >
-                      <img src={m.url} alt={m.alt || p.title} className="w-full aspect-[4/3] object-cover" />
-                    </div>
-                  ))}
-                </div>
-              )}
+              <ProductGallery media={mediaList} fallbackAlt={p.title} isDemo={p.isDemo} />
 
               {p.isDemo && (
                 <div className="notice">
@@ -93,7 +81,7 @@ export default async function ProductDetail({
               {isCattle ? (
                 <div className="card p-6 space-y-3">
                   <div className="font-extrabold text-forest-900 flex items-center gap-2">
-                    <BadgeCheck size={18} /> Riwayat Kesehatan &amp; Reproduksi (Opsional)
+                    <BadgeCheck size={18} /> Riwayat Kesehatan &amp; Reproduksi
                   </div>
                   <p className="text-sm text-ink whitespace-pre-wrap">
                     {p.cattle.health || 'Belum ada catatan kesehatan khusus yang ditambahkan.'}
@@ -207,7 +195,15 @@ export default async function ProductDetail({
                 )}
 
                 <div className="space-y-3 pt-1">
-                  {isCattle ? (
+                  {isSold ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="btn w-full bg-slate-200 text-slate-600 border border-slate-300 cursor-not-allowed"
+                    >
+                      Terjual
+                    </button>
+                  ) : isCattle ? (
                     p.owner?.verified && !p.isDemo ? (
                       <a className="btn btn-primary w-full" href={`/api/outbound/owner/${p.id}`}>
                         Hubungi via WhatsApp <ExternalLink size={16} />

@@ -4,7 +4,8 @@
   "private": true,
   "description": "Aksara Peduli FKH UGM — research showcase and promotional livestock marketplace",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --turbopack",
+    "dev:webpack": "next dev",
     "build": "next build",
     "start": "next start",
     "db:init": "tsx scripts/init-db.ts",

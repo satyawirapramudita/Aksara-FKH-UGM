@@ -1,7 +1,19 @@
 'use client';
 
 import { useEffect, useState, FormEvent } from 'react';
-import { PlusCircle, Pencil, Trash2, CalendarDays, UploadCloud, X, CheckCircle2, Images } from 'lucide-react';
+import {
+  PlusCircle,
+  Pencil,
+  Trash2,
+  CalendarDays,
+  UploadCloud,
+  X,
+  CheckCircle2,
+  Images,
+  Eye,
+  EyeOff,
+  Loader2,
+} from 'lucide-react';
 
 type ActivityItem = {
   id: string;
@@ -64,6 +76,7 @@ export default function AdminActivitiesClient() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -190,6 +203,34 @@ export default function AdminActivitiesClient() {
     }
   }
 
+  async function handleToggleVisibility(item: ActivityItem) {
+    setTogglingId(item.id);
+    setError('');
+    setNotice('');
+    try {
+      const nextPublished = !item.is_published;
+      const res = await fetch(`/api/admin/activities/${item.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isPublished: nextPublished }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal mengubah visibilitas artikel.');
+      setActivities((prev) =>
+        prev.map((a) => (a.id === item.id ? { ...a, is_published: json.is_published } : a))
+      );
+      setNotice(
+        nextPublished
+          ? `Artikel "${item.title_id}" kembali ditampilkan di halaman Kegiatan publik.`
+          : `Artikel "${item.title_id}" disembunyikan dari halaman Kegiatan publik.`
+      );
+    } catch (e: any) {
+      setError(e.message || 'Gagal mengubah visibilitas artikel.');
+    } finally {
+      setTogglingId(null);
+    }
+  }
+
   async function handleDelete(item: ActivityItem) {
     const confirmed = window.confirm(
       `Hapus artikel "${item.title_id}" secara permanen? Tindakan ini tidak dapat dibatalkan.`
@@ -201,8 +242,8 @@ export default function AdminActivitiesClient() {
       const res = await fetch(`/api/admin/activities/${item.id}`, { method: 'DELETE' });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Gagal menghapus artikel.');
+      setActivities((prev) => prev.filter((a) => a.id !== item.id));
       setNotice(`Artikel "${item.title_id}" berhasil dihapus.`);
-      await load();
     } catch (e: any) {
       setError(e.message || 'Gagal menghapus artikel.');
     }
@@ -393,42 +434,92 @@ export default function AdminActivitiesClient() {
         </div>
       ) : (
         <div className="grid gap-4">
-          {activities.map((a) => (
-            <article key={a.id} className="card p-5 flex flex-col sm:flex-row gap-5 items-start justify-between">
-              <div className="flex gap-4 items-start flex-1">
-                {a.image_url && (
-                  <img
-                    src={a.image_url}
-                    alt={a.title_id}
-                    className="w-28 h-20 object-cover rounded-lg border border-line shrink-0"
-                  />
+          {activities.map((a) => {
+            const isHidden = !a.is_published;
+            const isToggling = togglingId === a.id;
+            return (
+              <article
+                key={a.id}
+                className={`relative card p-5 flex flex-col sm:flex-row gap-5 items-start justify-between transition ${
+                  isHidden ? 'border-dashed bg-ivory/70' : ''
+                }`}
+              >
+                {isToggling && (
+                  <div
+                    aria-busy="true"
+                    className="absolute inset-0 z-10 rounded-2xl bg-white/80 backdrop-blur-[1.5px] flex items-center justify-center gap-2 text-xs font-bold text-forest-800"
+                  >
+                    <Loader2 size={15} className="animate-spin" />
+                    {isHidden ? 'Menampilkan artikel...' : 'Menyembunyikan artikel...'}
+                  </div>
                 )}
-                <div>
-                  <span className={`pill ${a.is_published ? 'pill-green' : 'pill-yellow'}`}>
-                    {a.is_published ? 'Terbit' : 'Draft'}
-                  </span>
-                  <h3 className="font-extrabold text-forest-900 mt-2">{a.title_id}</h3>
-                  <p className="text-sm text-muted mt-1 line-clamp-2">{a.summary_id}</p>
+
+                <div className={`flex gap-4 items-start flex-1 ${isHidden ? 'opacity-80' : ''}`}>
+                  {a.image_url && (
+                    <img
+                      src={a.image_url}
+                      alt={a.title_id}
+                      loading="lazy"
+                      decoding="async"
+                      className={`w-28 h-20 object-cover rounded-lg border border-line shrink-0 ${
+                        isHidden ? 'grayscale' : ''
+                      }`}
+                    />
+                  )}
+                  <div>
+                    <span className={`pill inline-flex items-center gap-1 ${isHidden ? 'pill-gray' : 'pill-green'}`}>
+                      {isHidden ? (
+                        <>
+                          <EyeOff size={11} /> Disembunyikan
+                        </>
+                      ) : (
+                        'Terbit'
+                      )}
+                    </span>
+                    <h3 className="font-extrabold text-forest-900 mt-2">{a.title_id}</h3>
+                    <p className="text-sm text-muted mt-1 line-clamp-2">{a.summary_id}</p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => openEdit(a)}
-                  className="btn btn-outline !min-h-[38px] !py-1.5 !px-3 text-xs"
-                >
-                  <Pencil size={14} /> Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(a)}
-                  className="btn btn-outline !min-h-[38px] !py-1.5 !px-3 text-xs !text-red-700 !border-red-200 hover:!bg-red-50"
-                >
-                  <Trash2 size={14} /> Hapus
-                </button>
-              </div>
-            </article>
-          ))}
+
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={isToggling}
+                    onClick={() => openEdit(a)}
+                    className="btn btn-outline !min-h-[38px] !py-1.5 !px-3 text-xs"
+                  >
+                    <Pencil size={14} /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isToggling}
+                    onClick={() => handleToggleVisibility(a)}
+                    className={`btn !min-h-[38px] !py-1.5 !px-3 text-xs ${
+                      isHidden ? 'btn-primary' : 'btn-outline !text-slate-700'
+                    }`}
+                  >
+                    {isHidden ? (
+                      <>
+                        <Eye size={14} /> Tampilkan
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff size={14} /> Sembunyikan
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isToggling}
+                    onClick={() => handleDelete(a)}
+                    className="btn btn-outline !min-h-[38px] !py-1.5 !px-3 text-xs !text-red-700 !border-red-200 hover:!bg-red-50"
+                  >
+                    <Trash2 size={14} /> Hapus
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
     </div>

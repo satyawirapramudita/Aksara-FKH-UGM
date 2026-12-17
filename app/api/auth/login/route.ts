@@ -30,6 +30,18 @@ export async function POST(req: NextRequest) {
     if (!user || !bcrypt.compareSync(input.password, user.password_hash)) {
       return NextResponse.json({ error: 'Nomor WhatsApp / email atau kata sandi tidak sesuai.' }, { status: 401 });
     }
+    if (user.account_status === 'pending') {
+      return NextResponse.json(
+        { error: 'Akun Anda masih menunggu persetujuan Admin / Super Admin sebelum dapat digunakan.' },
+        { status: 403 }
+      );
+    }
+    if (user.account_status === 'rejected') {
+      return NextResponse.json(
+        { error: 'Pendaftaran akun Anda ditolak oleh Admin. Hubungi tim program untuk informasi lebih lanjut.' },
+        { status: 403 }
+      );
+    }
     if (user.account_status !== 'active') {
       return NextResponse.json({ error: 'Akun tidak aktif atau sedang disuspend. Hubungi administrator.' }, { status: 403 });
     }

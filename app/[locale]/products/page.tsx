@@ -1,7 +1,10 @@
+import { Suspense } from 'react';
+import Link from 'next/link';
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import ProductCard from '@/components/product-card';
 import CatalogFilterSheet from '@/components/catalog-filter-sheet';
+import { CatalogCategoryPills, CatalogResultsShell } from '@/components/catalog-results-shell';
 import { publicProducts } from '@/lib/queries';
 import { getDb } from '@/lib/db';
 import { isSellerLivestockCategory } from '@/lib/utils';
@@ -49,9 +52,40 @@ export default async function Catalog({
     locale: 'id',
   });
 
-  const groups = getDb()
+  const db = getDb();
+  const groups = db
     .prepare(`SELECT slug, name_id FROM partner_groups WHERE kind='farmer_group'`)
     .all() as Array<{ slug: string; name_id: string }>;
+
+  // Determine which innovation categories currently have at least 1 visible non-sold product
+  const visibleCatRows = db
+    .prepare(
+      `SELECT c.slug, COUNT(*) AS cnt
+       FROM products p
+       JOIN categories c ON c.id = p.category_id
+       WHERE p.moderation_status = 'published'
+         AND p.public_visibility = 1
+         AND p.availability_status != 'sold'
+       GROUP BY c.slug`
+    )
+    .all() as Array<{ slug: string; cnt: number }>;
+
+  const visibleCatSet = new Set(visibleCatRows.map((r) => r.slug));
+  const totalVisibleCount = visibleCatRows.reduce((sum, r) => sum + Number(r.cnt || 0), 0);
+
+  const ALL_CATEGORIES = [
+    { slug: 'complete-feed', shortLabel: 'Pakan', label: 'Pakan (Complete Feed)', isInnovation: true },
+    { slug: 'alat-deteksi-estrus-ib', shortLabel: 'Inseminator', label: 'Inseminator (Deteksi Estrus & IB)', isInnovation: true },
+    { slug: 'tali-medis', shortLabel: 'Tali Medis', label: 'Tali Medis', isInnovation: true },
+    { slug: 'pedet-sapi', shortLabel: 'Pedet', label: 'Pedet', isInnovation: false },
+    { slug: 'pejantan-sapi', shortLabel: 'Pejantan', label: 'Pejantan', isInnovation: false },
+    { slug: 'indukan-sapi', shortLabel: 'Indukan', label: 'Indukan', isInnovation: false },
+  ];
+
+  // Hide innovation category filters whenever all products in that innovation category are hidden
+  const visibleCategories = ALL_CATEGORIES.filter(
+    (c) => !c.isInnovation || visibleCatSet.has(c.slug)
+  );
 
   const isAllCategories = !sp.category;
   const nonCattleProducts = isAllCategories ? products.filter((p) => !isSellerLivestockCategory(p.category)) : [];
@@ -60,22 +94,63 @@ export default async function Catalog({
   return (
     <>
       <SiteHeader locale={locale} />
-      <main>
-        <section className="page-band">
+      <main className="bg-ivory">
+        {/* TOP GREEN HERO BAND (Mobile & Desktop) */}
+        <section className="bg-forest-900 text-white py-7 sm:py-9 lg:py-12 border-b border-forest-800">
           <div className="container">
-            <div className="eyebrow">KATALOG PRODUK • BANYUREJO LIVESTOCK HUB</div>
-            <h1 className="h1 text-forest-900 mt-2">Pakan, Inseminator, Tali Medis &amp; Ternak Sapi.</h1>
-            <p className="text-muted max-w-2xl mt-4">
+            <div className="text-[11px] font-extrabold tracking-[0.14em] uppercase text-harvest">
+              KATALOG PRODUK • BANYUREJO LIVESTOCK HUB
+            </div>
+            <h1 className="h1 text-white mt-1.5 lg:mt-2 text-[22px] leading-snug lg:text-4xl">
+              Pakan, Inseminator, Tali Medis &amp; Ternak Sapi
+            </h1>
+            <p className="hidden lg:block text-white/80 max-w-2xl mt-3.5 text-sm sm:text-base">
               Jelajahi pakan lengkap (Complete Feed), profil inovasi penelitian FKH UGM, serta ternak sapi hidup (Pedet,
               Pejantan, Indukan) langsung dari peternak Banyurejo.
             </p>
           </div>
         </section>
 
-        <section className="section">
+        {/* MOBILE SEARCH + FILTER BUTTON + CATEGORY PILLS STRIP */}
+        <section className="bg-white border-b border-line py-3.5 lg:hidden">
+          <div className="container space-y-3">
+            <div className="flex items-center gap-2">
+              <form method="get" action={`/${locale}/products`} className="relative flex-1">
+                <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+                <input
+                  className="input !bg-ivory !pl-9 !min-h-[42px] w-full text-sm !border-line/80"
+                  name="q"
+                  defaultValue={sp.q}
+                  placeholder="Cari ternak, pakan, alat..."
+                />
+              </form>
+              <CatalogFilterSheet
+                locale={locale}
+                groups={groups}
+                categoryOptions={visibleCategories}
+                values={sp}
+              />
+            </div>
+
+            <Suspense fallback={null}>
+              <CatalogCategoryPills
+                locale={locale}
+                activeCategory={sp.category || ''}
+                totalVisibleCount={totalVisibleCount}
+                categories={visibleCategories}
+                variant="mobile"
+              />
+            </Suspense>
+          </div>
+        </section>
+
+        <section className="py-5 sm:py-8 lg:py-12">
           <div className="container grid lg:grid-cols-[260px_1fr] gap-8">
             {/* DESKTOP SIDEBAR FILTER */}
-            <form className="sidebar space-y-4 hidden lg:block" method="get">
+            <form
+              className="hidden lg:block bg-white rounded-2xl border border-line p-5 space-y-4 self-start sticky top-24 shadow-card"
+              method="get"
+            >
               <div className="flex items-center gap-2 font-extrabold text-forest-900">
                 <SlidersHorizontal size={18} /> Filter Katalog
               </div>
@@ -87,12 +162,11 @@ export default async function Catalog({
                 <label className="label">Kategori</label>
                 <select className="input" name="category" defaultValue={sp.category || ''}>
                   <option value="">Semua kategori</option>
-                  <option value="complete-feed">Pakan (Complete Feed)</option>
-                  <option value="alat-deteksi-estrus-ib">Inseminator (Deteksi Estrus &amp; IB)</option>
-                  <option value="tali-medis">Tali Medis</option>
-                  <option value="pedet-sapi">Pedet</option>
-                  <option value="pejantan-sapi">Pejantan</option>
-                  <option value="indukan-sapi">Indukan</option>
+                  {visibleCategories.map((c) => (
+                    <option key={c.slug} value={c.slug}>
+                      {c.label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="field">
@@ -143,56 +217,27 @@ export default async function Catalog({
               <button className="btn btn-primary w-full" type="submit">
                 <Search size={16} /> Terapkan Filter
               </button>
-              <a href={`/${locale}/products`} className="btn btn-outline w-full">
+              <Link href={`/${locale}/products`} className="btn btn-outline w-full">
                 Reset Filter
-              </a>
+              </Link>
             </form>
 
             <div>
-              {/* MOBILE SEARCH + FILTER POP-UP TRIGGER */}
-              <div className="flex items-center gap-2 mb-4 lg:hidden">
-                <form method="get" action={`/${locale}/products`} className="relative flex-1">
-                  <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                  <input
-                    className="input !pl-9 !min-h-[42px] w-full text-sm"
-                    name="q"
-                    defaultValue={sp.q}
-                    placeholder="Cari ternak, pakan, alat..."
-                  />
-                </form>
-                <CatalogFilterSheet locale={locale} groups={groups} values={sp} />
-              </div>
+              {/* DESKTOP 1-CLICK CATEGORY PILL TABS (STAYS STATIC ON FILTERING) */}
+              <Suspense fallback={null}>
+                <CatalogCategoryPills
+                  locale={locale}
+                  activeCategory={sp.category || ''}
+                  totalVisibleCount={totalVisibleCount}
+                  categories={visibleCategories}
+                  variant="desktop"
+                />
+              </Suspense>
 
-              {/* 1-CLICK CATEGORY PILL TABS (MATCHES FIGMA MP4 & DESKTOP PRODUK) */}
-              <div className="flex flex-wrap items-center gap-2 mb-5">
-                {[
-                  ['', 'Semua'],
-                  ['complete-feed', 'Pakan'],
-                  ['alat-deteksi-estrus-ib', 'Inseminator'],
-                  ['tali-medis', 'Tali Medis'],
-                  ['pedet-sapi', 'Pedet'],
-                  ['pejantan-sapi', 'Pejantan'],
-                  ['indukan-sapi', 'Indukan'],
-                ].map(([slug, label]) => {
-                  const active = (sp.category || '') === slug;
-                  const href = slug ? `/${locale}/products?category=${slug}` : `/${locale}/products`;
-                  return (
-                    <a
-                      key={label}
-                      href={href}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
-                        active
-                          ? 'bg-forest-900 text-white border-forest-900'
-                          : 'bg-white text-forest-900 border-line hover:bg-ivory'
-                      }`}
-                    >
-                      {label}
-                    </a>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
+              {/* SCOPED SKELETON HANDOFF AREA (RED BOX ONLY WHEN ALREADY ON /id/products) */}
+              <Suspense fallback={null}>
+                <CatalogResultsShell>
+                  <div className="hidden lg:flex flex-wrap justify-between items-center gap-3 mb-5">
                 <div>
                   <div className="font-extrabold text-forest-900">{products.length} produk ditemukan</div>
                   <p className="text-xs text-muted mt-0.5">
@@ -209,16 +254,20 @@ export default async function Catalog({
                   <p className="text-sm mt-2">Coba ubah kata kunci atau reset filter pencarian Anda.</p>
                 </div>
               ) : isAllCategories ? (
-                <div className="space-y-8">
+                <div className="space-y-6 lg:space-y-8">
                   {/* SECTION 1: NON-CATTLE PRODUCTS (TOP) */}
                   {nonCattleProducts.length > 0 && (
                     <div>
-                      <div className="flex items-center justify-between gap-3 mb-4">
+                      <div className="mb-3 lg:mb-4 flex items-center justify-between gap-3">
                         <div>
-                          <div className="eyebrow">PAKAN &amp; INOVASI (NON-SAPI)</div>
-                          <h2 className="h3 text-forest-900 mt-1">Pakan, Inseminator &amp; Tali Medis</h2>
+                          <div className="text-[11px] font-extrabold tracking-[0.08em] uppercase text-forest-900/80 lg:eyebrow">
+                            PRODUK NON-SAPI (PAKAN &amp; INOVASI FKH UGM)
+                          </div>
+                          <h2 className="hidden lg:block h3 text-forest-900 mt-1">
+                            Pakan, Inseminator &amp; Tali Medis
+                          </h2>
                         </div>
-                        <span className="pill pill-green">{nonCattleProducts.length} produk</span>
+                        <span className="hidden lg:inline-flex pill pill-green">{nonCattleProducts.length} produk</span>
                       </div>
                       <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
                         {nonCattleProducts.map((p) => (
@@ -230,9 +279,9 @@ export default async function Catalog({
 
                   {/* VISUAL PAGE-BREAK BETWEEN NON-CATTLE AND CATTLE */}
                   {nonCattleProducts.length > 0 && cattleProducts.length > 0 && (
-                    <div className="relative py-2 flex items-center gap-4" role="separator">
+                    <div className="relative py-1 lg:py-2 flex items-center gap-3 lg:gap-4" role="separator">
                       <div className="h-px flex-1 bg-line" />
-                      <span className="text-[11px] font-extrabold tracking-widest uppercase text-forest-900 px-3 py-1 rounded-full bg-harvest">
+                      <span className="text-[10px] lg:text-[11px] font-extrabold tracking-widest uppercase text-forest-900 px-3 py-1 rounded-full bg-harvest">
                         Produk Ternak Sapi Hidup
                       </span>
                       <div className="h-px flex-1 bg-line" />
@@ -242,12 +291,14 @@ export default async function Catalog({
                   {/* SECTION 2: LIVE CATTLE PRODUCTS (BOTTOM) */}
                   {cattleProducts.length > 0 && (
                     <div>
-                      <div className="flex items-center justify-between gap-3 mb-4">
+                      <div className="mb-3 lg:mb-4 flex items-center justify-between gap-3">
                         <div>
-                          <div className="eyebrow">TERNAK SAPI HIDUP</div>
-                          <h2 className="h3 text-forest-900 mt-1">Pedet, Pejantan &amp; Indukan</h2>
+                          <div className="text-[11px] font-extrabold tracking-[0.08em] uppercase text-forest-900/80 lg:eyebrow">
+                            PRODUK TERNAK SAPI HIDUP (PEDET, PEJANTAN &amp; INDUKAN)
+                          </div>
+                          <h2 className="hidden lg:block h3 text-forest-900 mt-1">Pedet, Pejantan &amp; Indukan</h2>
                         </div>
-                        <span className="pill pill-green">{cattleProducts.length} ternak</span>
+                        <span className="hidden lg:inline-flex pill pill-green">{cattleProducts.length} ternak</span>
                       </div>
                       <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
                         {cattleProducts.map((p) => (
@@ -264,6 +315,8 @@ export default async function Catalog({
                   ))}
                 </div>
               )}
+                </CatalogResultsShell>
+              </Suspense>
             </div>
           </div>
         </section>

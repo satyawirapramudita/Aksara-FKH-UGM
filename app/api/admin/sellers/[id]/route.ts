@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
 import { requireRole } from '@/lib/auth';
 import { getDb, audit } from '@/lib/db';
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '@/lib/utils';
@@ -14,9 +15,9 @@ const editSchema = z.object({
   whatsapp: z
     .string()
     .trim()
-    .min(9)
-    .max(16)
-    .refine(isValidIndonesianPhone, 'Nomor WhatsApp harus berupa nomor Indonesia yang valid.'),
+    .min(9, 'Nomor WhatsApp minimal 9 digit (contoh: 081234567890 atau +6281234567890).')
+    .max(16, 'Nomor WhatsApp maksimal 16 digit.')
+    .refine(isValidIndonesianPhone, 'Nomor WhatsApp harus diawali 08 atau +628 yang valid.'),
   email: z
     .string()
     .trim()
@@ -25,6 +26,12 @@ const editSchema = z.object({
     .or(z.literal('')),
   partnerGroupId: z.string().trim().min(1, 'Kelompok ternak wajib dipilih.'),
   accountStatus: z.enum(['active', 'suspended', 'revoked']).default('active'),
+  newPassword: z
+    .string()
+    .min(8, 'Kata sandi baru minimal 8 karakter.')
+    .max(128)
+    .optional()
+    .or(z.literal('')),
 });
 
 /**
@@ -56,12 +63,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         ? 'suspended'
         : 'revoked';
     const role = d.decision === 'approve' ? 'seller' : user.role;
+    const verifiedFlag = d.decision === 'approve' ? 1 : user.whatsapp_verified;
 
     db.prepare(
       `UPDATE users
-       SET account_status=?, role=?, partner_group_id=COALESCE(?, partner_group_id), updated_at=CURRENT_TIMESTAMP
+       SET account_status=?, role=?, whatsapp_verified=?, partner_group_id=COALESCE(?, partner_group_id), updated_at=CURRENT_TIMESTAMP
        WHERE id=?`
-    ).run(accountStatus, role, d.groupId || null, id);
+    ).run(accountStatus, role, verifiedFlag, d.groupId || null, id);
 
     audit(actor.id, `seller.${d.decision}`, 'user', id, { groupId: d.groupId || null });
     return NextResponse.json({ ok: true, status: accountStatus });
@@ -113,12 +121,23 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       ? `wa-${normalizedWa.replace(/\D/g, '')}@seller.banyurejo.local`
       : null;
 
+    const hasPasswordReset = Boolean(d.newPassword && d.newPassword.length >= 8);
+    const nextPasswordHash = hasPasswordReset ? bcrypt.hashSync(d.newPassword!, 10) : null;
+
     const syncedCount = db.transaction(() => {
-      db.prepare(
-        `UPDATE users
-         SET display_name=?, whatsapp_number=?, email=?, partner_group_id=?, account_status=?, updated_at=CURRENT_TIMESTAMP
-         WHERE id=?`
-      ).run(d.displayName, normalizedWa, storedEmail, d.partnerGroupId, d.accountStatus, id);
+      if (nextPasswordHash) {
+        db.prepare(
+          `UPDATE users
+           SET display_name=?, whatsapp_number=?, email=?, partner_group_id=?, account_status=?, password_hash=?, updated_at=CURRENT_TIMESTAMP
+           WHERE id=?`
+        ).run(d.displayName, normalizedWa, storedEmail, d.partnerGroupId, d.accountStatus, nextPasswordHash, id);
+      } else {
+        db.prepare(
+          `UPDATE users
+           SET display_name=?, whatsapp_number=?, email=?, partner_group_id=?, account_status=?, updated_at=CURRENT_TIMESTAMP
+           WHERE id=?`
+        ).run(d.displayName, normalizedWa, storedEmail, d.partnerGroupId, d.accountStatus, id);
+      }
 
       const synced = db
         .prepare(
@@ -135,10 +154,76 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       partnerGroupId: d.partnerGroupId,
       accountStatus: d.accountStatus,
       syncedListingsCount: syncedCount,
+      passwordReset: hasPasswordReset,
     });
 
-    return NextResponse.json({ ok: true, id, syncedListingsCount: syncedCount });
+    return NextResponse.json({
+      ok: true,
+      id,
+      syncedListingsCount: syncedCount,
+      passwordReset: hasPasswordReset,
+    });
   } catch (e: any) {
     return NextResponse.json({ error: e?.issues?.[0]?.message || 'Gagal menyimpan perubahan akun.' }, { status: 400 });
+  }
+}
+
+/**
+ * DELETE /api/admin/sellers/[id]
+ * Allows Admin / Super Admin to permanently delete a seller account.
+ * Admin and Super Admin accounts cannot be deleted via this endpoint.
+ */
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const actor = await requireRole(['admin', 'super_admin']);
+  if (!actor) return NextResponse.json({ error: 'Akses ditolak.' }, { status: 403 });
+
+  try {
+    const { id } = await params;
+    const db = getDb();
+
+    const target = db
+      .prepare(`SELECT id, role, display_name FROM users WHERE id = ?`)
+      .get(id) as { id: string; role: string; display_name: string } | undefined;
+
+    if (!target) {
+      return NextResponse.json({ error: 'Akun penjual tidak ditemukan.' }, { status: 404 });
+    }
+    if (!['seller', 'pending_seller'].includes(target.role)) {
+      return NextResponse.json(
+        { error: 'Hanya akun penjual yang dapat dihapus melalui menu ini.' },
+        { status: 403 }
+      );
+    }
+
+    db.transaction(() => {
+      db.prepare(`UPDATE owner_profiles SET contact_seller_id = NULL WHERE contact_seller_id = ?`).run(id);
+      db.prepare(`UPDATE owner_profiles SET created_by = ? WHERE created_by = ?`).run(actor.id, id);
+      db.prepare(`UPDATE products SET created_by = ? WHERE created_by = ?`).run(actor.id, id);
+      try {
+        db.prepare(`UPDATE product_revisions SET submitted_by = ? WHERE submitted_by = ?`).run(actor.id, id);
+      } catch {
+        // table/column may vary on minimal schemas
+      }
+      try {
+        db.prepare(`UPDATE audit_logs SET actor_user_id = NULL WHERE actor_user_id = ?`).run(id);
+      } catch {
+        // ignore if schema differs
+      }
+      db.prepare(`DELETE FROM users WHERE id = ?`).run(id);
+    })();
+
+    audit(actor.id, 'seller.deleted_by_admin', 'user', id, {
+      displayName: target.display_name,
+      previousRole: target.role,
+    });
+
+    return NextResponse.json({
+      ok: true,
+      id,
+      message: `Akun penjual "${target.display_name}" berhasil dihapus.`,
+    });
+  } catch (e: any) {
+    console.error('[DELETE /api/admin/sellers/[id]] Failed to delete seller:', e);
+    return NextResponse.json({ error: 'Gagal menghapus akun penjual.' }, { status: 500 });
   }
 }

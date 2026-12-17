@@ -11,9 +11,9 @@ const createSellerSchema = z.object({
   whatsapp: z
     .string()
     .trim()
-    .min(9)
-    .max(16)
-    .refine(isValidIndonesianPhone, 'Nomor WhatsApp harus berupa nomor Indonesia yang valid.'),
+    .min(9, 'Nomor WhatsApp minimal 9 digit (contoh: 081234567890 atau +6281234567890).')
+    .max(16, 'Nomor WhatsApp maksimal 16 digit.')
+    .refine(isValidIndonesianPhone, 'Nomor WhatsApp harus diawali 08 atau +628 yang valid.'),
   email: z
     .string()
     .trim()

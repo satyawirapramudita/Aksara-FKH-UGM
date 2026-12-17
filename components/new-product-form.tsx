@@ -2,10 +2,20 @@
 
 import { useEffect, useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { UploadCloud, ChevronLeft, ChevronRight, Save, Search, UserCheck, Users, X } from 'lucide-react';
-import { isSellerLivestockCategory, categoryLabels } from '@/lib/utils';
+import {
+  UploadCloud,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  Users,
+  X,
+  Check,
+  Sparkles,
+} from 'lucide-react';
+import { LoadingModal, SuccessModal, ErrorModal, ConfirmModal } from '@/components/ui/feedback-modal';
+import { triggerNavigationSkeleton } from '@/components/ui/navigation-progress';
 
-type SellerOption = {
+type ContactOption = {
   id: string;
   displayName: string;
   role?: string;
@@ -16,74 +26,28 @@ type SellerOption = {
   hasWhatsapp: boolean;
 };
 
-type CurrentSellerInfo = {
+type CurrentUserInfo = {
   id: string;
   displayName: string;
   whatsappNumber: string;
+  role?: string;
 };
 
-type Form = {
-  categorySlug: string;
-  titleId: string;
-  descriptionId: string;
-  priceAmount: string;
-  priceType: string;
-  cattleCode: string;
-  breed: string;
-  sex: string;
-  ageMonths: string;
-  bodyWeightKg: string;
-  healthSummary: string;
-  reproductiveSummary: string;
-  contactPersonMode: 'self' | 'other_seller';
-  contactSellerId: string;
-  contactSellerLabel: string;
-  ownerName: string;
-  ownerWhatsapp: string;
-  ownerConsent: boolean;
-  netWeightKg: string;
-  ingredients: string;
-  nutrition: string;
-  targetLivestock: string;
-  feedingInstructions: string;
-  storageInstructions: string;
-  marketplaceShopee: string;
-  marketplaceTokopedia: string;
-};
-
-const initial: Form = {
-  categorySlug: 'pedet-sapi',
-  titleId: '',
-  descriptionId: '',
-  priceAmount: '',
-  priceType: 'contact_for_quote',
-  cattleCode: '',
-  breed: '',
-  sex: '',
-  ageMonths: '',
-  bodyWeightKg: '',
-  healthSummary: '',
-  reproductiveSummary: '',
-  contactPersonMode: 'self',
-  contactSellerId: '',
-  contactSellerLabel: '',
-  ownerName: '',
-  ownerWhatsapp: '',
-  ownerConsent: false,
-  netWeightKg: '',
-  ingredients: '',
-  nutrition: '',
-  targetLivestock: '',
-  feedingInstructions: '',
-  storageInstructions: '',
-  marketplaceShopee: '',
-  marketplaceTokopedia: '',
-};
+const QUICK_HEALTH_CHIPS = [
+  'Vaksinasi PMK lengkap',
+  'Obat cacing rutin',
+  'Nafsu makan sangat baik',
+  'Kelahiran normal tanpa distokia',
+];
 
 /**
- * 3-step Seller product form for Pedet, Pejantan, and Indukan.
- * Supports choosing either the logged-in seller or another active seller
- * searched from the database as the listing's Contact Person.
+ * Greenfield 3-Step Cattle Wizard — 1:1 with Figma Seller Portal v2 (M6a-M6e / D6a-D6d)
+ * and Admin Portal v2 (A2b / DA1b):
+ * - Step 1/3: Data Utama Ternak (Kategori: Pedet/Pejantan/Indukan, Identitas, Umur, Bobot, Kelamin)
+ * - Step 2/3: Riwayat Kesehatan & Reproduksi (Opsional + quick helper chips)
+ * - Step 3/3: Foto Ternak (upload + preview below + x delete confirmation modal),
+ *             Harga Penawaran (opsional), & Contact Person (Akun Sendiri / Cari Akun Penjual & Admin)
+ * - Complete Loading, Success, and Error Pop-up Modals
  */
 export default function NewProductForm({
   groupId,
@@ -92,644 +56,661 @@ export default function NewProductForm({
 }: {
   groupId: string;
   product?: any;
-  currentSeller?: CurrentSellerInfo;
+  currentSeller?: CurrentUserInfo;
 }) {
-  const draftKey = `banyurejo-product-draft-${product?.id || 'new'}`;
-  const isEditingOtherSeller = Boolean(
-    product?.contact_seller_id && currentSeller?.id && product.contact_seller_id !== currentSeller.id
+  const router = useRouter();
+  const isEdit = Boolean(product?.id);
+  const isAdminActor = currentSeller?.role === 'admin' || currentSeller?.role === 'super_admin';
+
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [categorySlug, setCategorySlug] = useState<'pedet-sapi' | 'pejantan-sapi' | 'indukan-sapi'>(
+    (['pedet-sapi', 'pejantan-sapi', 'indukan-sapi'].includes(product?.category_slug)
+      ? product.category_slug
+      : 'pedet-sapi') as 'pedet-sapi' | 'pejantan-sapi' | 'indukan-sapi'
+  );
+  const [titleId, setTitleId] = useState(product?.title_id || '');
+  const [cattleCode, setCattleCode] = useState(product?.cattle_code || '');
+  const [ageMonths, setAgeMonths] = useState(product?.age_months != null ? String(product.age_months) : '');
+  const [bodyWeightKg, setBodyWeightKg] = useState(
+    product?.body_weight_kg != null ? String(product.body_weight_kg) : ''
+  );
+  const [sex, setSex] = useState<'Jantan' | 'Betina'>(product?.sex === 'Betina' ? 'Betina' : 'Jantan');
+  const [healthSummary, setHealthSummary] = useState(product?.health_summary_public || '');
+  const [reproductiveSummary, setReproductiveSummary] = useState(product?.reproductive_summary_public || '');
+  const [priceAmount, setPriceAmount] = useState(
+    product?.price_amount_idr != null ? String(product.price_amount_idr) : ''
   );
 
-  const initialForm: Form = product
-    ? {
-        ...initial,
-        categorySlug: product.category_slug,
-        titleId: product.title_id,
-        descriptionId: product.description_id,
-        priceAmount: product.price_amount_idr?.toString() || '',
-        priceType: product.price_type,
-        cattleCode: product.cattle_code || '',
-        breed: product.breed || '',
-        sex: product.sex || '',
-        ageMonths: product.age_months?.toString() || '',
-        bodyWeightKg: product.body_weight_kg?.toString() || '',
-        healthSummary: product.health_summary_public || '',
-        reproductiveSummary: product.reproductive_summary_public || '',
-        contactPersonMode: isEditingOtherSeller ? 'other_seller' : 'self',
-        contactSellerId: isEditingOtherSeller ? product.contact_seller_id : currentSeller?.id || '',
-        contactSellerLabel: isEditingOtherSeller ? product.owner_name || '' : '',
-        ownerName: product.owner_name || currentSeller?.displayName || '',
-        ownerWhatsapp: product.owner_whatsapp || currentSeller?.whatsappNumber || '',
-        ownerConsent: product.owner_consent === 'granted',
-        netWeightKg: product.net_weight_kg?.toString() || '',
-        ingredients: product.ingredients_public || '',
-        nutrition: product.nutrition_highlights_public || '',
-        targetLivestock: product.target_livestock || '',
-        feedingInstructions: product.feeding_instructions_public || '',
-        storageInstructions: product.storage_instructions_public || '',
-        marketplaceShopee: product.shopee_url || '',
-        marketplaceTokopedia: product.tokopedia_url || '',
-      }
-    : {
-        ...initial,
-        ownerName: currentSeller?.displayName || '',
-        ownerWhatsapp: currentSeller?.whatsappNumber || '',
-      };
-
-  const [form, setForm] = useState<Form>(initialForm);
-  const [step, setStep] = useState(1);
-  const [files, setFiles] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<string[]>([]);
-  const [mediaUrls, setMediaUrls] = useState<string[]>(product?.media?.map((m: any) => m.url) || []);
-  const [busy, setBusy] = useState(false);
+  // Photos state
+  const [mediaUrls, setMediaUrls] = useState<string[]>(
+    product?.media?.map((m: any) => m.url).filter(Boolean) || []
+  );
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState('');
-  const [restored, setRestored] = useState(false);
+  const [deletePhotoIdx, setDeletePhotoIdx] = useState<number | null>(null);
 
-  // Live seller search state for Contact Person ("other_seller" mode)
-  const [sellerQuery, setSellerQuery] = useState('');
-  const [sellerResults, setSellerResults] = useState<SellerOption[]>([]);
-  const [searchingSellers, setSearchingSellers] = useState(false);
-  const [searchError, setSearchError] = useState('');
+  // Contact Person state
+  const initialOtherMode =
+    isAdminActor ||
+    Boolean(product?.contact_seller_id && currentSeller?.id && product.contact_seller_id !== currentSeller.id);
+  const [contactMode, setContactMode] = useState<'self' | 'other_seller'>(initialOtherMode ? 'other_seller' : 'self');
+  const [contactSellerId, setContactSellerId] = useState<string>(product?.contact_seller_id || '');
+  const [contactLabel, setContactLabel] = useState<string>(
+    product?.owner_name
+      ? `${product.owner_name}${product.owner_whatsapp ? ` • ${product.owner_whatsapp}` : ''}`
+      : ''
+  );
+  const [selectedGroupId, setSelectedGroupId] = useState<string>(
+    product?.partner_group_id || groupId || 'group-sedyo-makmur'
+  );
 
-  const router = useRouter();
+  // Contact Picker Modal/Overlay state
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [groupFilter, setGroupFilter] = useState<'all' | 'sedyo-makmur' | 'sedyo-manunggal' | 'admin'>('all');
+  const [contacts, setContacts] = useState<ContactOption[]>([]);
+  const [searching, setSearching] = useState(false);
 
-  function update<K extends keyof Form>(k: K, v: Form[K]) {
-    setForm((s) => ({ ...s, [k]: v }));
-  }
+  // Feedback modals
+  const [submitting, setSubmitting] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    const raw = localStorage.getItem(draftKey);
-    if (raw) {
+    if (!pickerOpen) return;
+    let active = true;
+    const t = setTimeout(async () => {
+      setSearching(true);
       try {
-        setForm({ ...initialForm, ...JSON.parse(raw) });
-        setRestored(true);
-      } catch {
-        // Ignore malformed local draft
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem(draftKey, JSON.stringify(form));
-  }, [form, draftKey]);
-
-  // Fetch matching active seller accounts whenever "other_seller" mode is active
-  useEffect(() => {
-    if (form.contactPersonMode !== 'other_seller') return;
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      setSearchingSellers(true);
-      setSearchError('');
-      try {
-        const res = await fetch(`/api/seller/contacts?q=${encodeURIComponent(sellerQuery.trim())}`);
+        const res = await fetch(`/api/seller/contacts?q=${encodeURIComponent(searchQuery.trim())}`);
         const json = await res.json();
-        if (!res.ok) throw new Error(json.error || 'Gagal memuat daftar seller.');
-        if (!cancelled) setSellerResults(Array.isArray(json.sellers) ? json.sellers : []);
-      } catch (e: any) {
-        if (!cancelled) setSearchError(e.message || 'Gagal mencari akun seller.');
+        if (active && res.ok) setContacts(json.sellers || []);
+      } catch {
+        // handled silently on live search
       } finally {
-        if (!cancelled) setSearchingSellers(false);
+        if (active) setSearching(false);
       }
-    }, 220);
-
+    }, 200);
     return () => {
-      cancelled = true;
-      clearTimeout(timer);
+      active = false;
+      clearTimeout(t);
     };
-  }, [form.contactPersonMode, sellerQuery]);
+  }, [pickerOpen, searchQuery]);
 
-  function pick(list: FileList | null) {
-    if (!list) return;
-    const next = Array.from(list).slice(0, 6);
-    setFiles(next);
-    setPreviews(next.map((f) => URL.createObjectURL(f)));
-    setMediaUrls([]);
-  }
+  const filteredContacts = contacts.filter((c) => {
+    if (groupFilter === 'all') return true;
+    if (groupFilter === 'admin') return c.role === 'admin' || c.role === 'super_admin';
+    if (groupFilter === 'sedyo-makmur') return c.partnerGroupId === 'group-sedyo-makmur';
+    if (groupFilter === 'sedyo-manunggal') return c.partnerGroupId === 'group-sedyo-manunggal';
+    return true;
+  });
 
-  async function upload() {
-    if (files.length === 0) return [];
+  async function handlePhotoUpload(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const remaining = Math.max(0, 5 - mediaUrls.length);
+    if (remaining === 0) {
+      setErrorMsg('Maksimal 5 foto untuk setiap listing ternak.');
+      return;
+    }
     setUploading(true);
-    const urls: string[] = [];
     try {
-      for (const file of files) {
+      const picked = Array.from(files).slice(0, remaining);
+      const uploaded: string[] = [];
+      for (const file of picked) {
         const fd = new FormData();
         fd.append('file', file);
         const r = await fetch('/api/uploads', { method: 'POST', body: fd });
         const j = await r.json();
-        if (!r.ok) throw new Error(j.error || 'Upload gagal');
-        urls.push(j.url);
+        if (!r.ok) throw new Error(j.error || 'Gagal mengunggah foto.');
+        uploaded.push(j.url);
       }
-      setMediaUrls(urls);
-      return urls;
+      setMediaUrls((prev) => [...prev, ...uploaded]);
+    } catch (e: any) {
+      setErrorMsg(e.message || 'Gagal mengunggah foto.');
     } finally {
       setUploading(false);
     }
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setError('');
-    if (step === 2 && isSellerLivestockCategory(form.categorySlug)) {
-      if (form.contactPersonMode === 'other_seller' && !form.contactSellerId) {
-        setError('Silakan cari dan pilih akun seller sebagai Contact Person terlebih dahulu.');
-        return;
-      }
-      if (form.contactPersonMode === 'other_seller' && !form.ownerConsent) {
-        setError('Centang persetujuan Contact Person terlebih dahulu sebelum melanjutkan.');
-        return;
-      }
+  function appendHealthChip(chip: string) {
+    setHealthSummary((prev: string) => {
+      if (prev.includes(chip)) return prev;
+      return prev.trim() ? `${prev.trim()}, ${chip}` : chip;
+    });
+  }
+
+  function validateStep1(): boolean {
+    if (titleId.trim().length < 5) {
+      setErrorMsg('Identitas / nama ternak wajib diisi minimal 5 karakter.');
+      return false;
     }
-    if (step < 3) {
-      setStep((s) => s + 1);
+    if (!ageMonths || Number(ageMonths) < 0) {
+      setErrorMsg('Umur ternak (bulan) wajib diisi.');
+      return false;
+    }
+    if (!bodyWeightKg || Number(bodyWeightKg) <= 0) {
+      setErrorMsg('Bobot badan (kg) wajib diisi.');
+      return false;
+    }
+    return true;
+  }
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!validateStep1()) {
+      setStep(1);
       return;
     }
-    setBusy(true);
+    if (contactMode === 'other_seller' && !contactSellerId) {
+      setErrorMsg('Silakan pilih akun Penjual atau Admin sebagai Contact Person.');
+      return;
+    }
+
+    setSubmitting(true);
     try {
-      let urls = mediaUrls;
-      if (files.length && !urls.length) urls = await upload();
-      const payload: any = {
-        ...form,
-        partnerGroupId: groupId,
-        contactPersonMode: form.contactPersonMode,
-        contactSellerId: form.contactPersonMode === 'other_seller' ? form.contactSellerId : null,
-        priceAmount: form.priceAmount ? Number(form.priceAmount) : null,
-        ageMonths: form.ageMonths ? Number(form.ageMonths) : undefined,
-        bodyWeightKg: form.bodyWeightKg ? Number(form.bodyWeightKg) : undefined,
-        netWeightKg: form.netWeightKg ? Number(form.netWeightKg) : undefined,
-        mediaUrls: urls,
+      const autoDescription = [
+        `${titleId.trim()} (${sex}, umur ${ageMonths} bulan, bobot ${bodyWeightKg} kg).`,
+        healthSummary.trim() ? `Kesehatan: ${healthSummary.trim()}.` : '',
+        reproductiveSummary.trim() ? `Reproduksi: ${reproductiveSummary.trim()}.` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      const payload = {
+        categorySlug,
+        partnerGroupId: selectedGroupId || 'group-sedyo-makmur',
+        titleId: titleId.trim(),
+        descriptionId: autoDescription.length >= 10 ? autoDescription : `${autoDescription} Ternak sehat Banyurejo.`,
+        cattleCode: cattleCode.trim() || titleId.trim().slice(0, 24),
+        sex,
+        ageMonths: Number(ageMonths),
+        bodyWeightKg: Number(bodyWeightKg),
+        healthSummary: healthSummary.trim(),
+        reproductiveSummary: reproductiveSummary.trim(),
+        priceAmount: priceAmount ? Number(priceAmount) : null,
+        priceType: priceAmount ? 'negotiable' : 'contact_for_quote',
+        contactPersonMode: contactMode,
+        contactSellerId: contactMode === 'other_seller' ? contactSellerId : currentSeller?.id || null,
+        ownerConsent: true,
+        mediaUrls,
       };
-      const r = await fetch(product ? `/api/products/${product.id}` : '/api/products', {
-        method: product ? 'PUT' : 'POST',
+
+      const url = isEdit ? `/api/products/${product.id}` : '/api/products';
+      const method = isEdit ? 'PUT' : 'POST';
+      const r = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.error || 'Tidak dapat mengirim listing');
-      localStorage.removeItem(draftKey);
-      router.push('/seller/products?submitted=1');
-      router.refresh();
-    } catch (e: any) {
-      setError(e.message || 'Terjadi kesalahan.');
+      if (!r.ok) {
+        setErrorMsg(j.error || 'Gagal menyimpan data ternak.');
+        return;
+      }
+      setSuccessMsg(isEdit ? 'Berhasil Memperbarui Data Ternak' : 'Berhasil Menambahkan & Menayangkan Ternak');
+    } catch {
+      setErrorMsg('Terjadi gangguan koneksi saat menyimpan data ternak.');
     } finally {
-      setBusy(false);
+      setSubmitting(false);
     }
   }
 
-  const cattle = isSellerLivestockCategory(form.categorySlug);
-  const categoryName = categoryLabels[form.categorySlug]?.id || 'Ternak';
-
   return (
-    <form onSubmit={submit} className="max-w-3xl">
-      <div className="flex items-center gap-2 mb-6">
-        {[1, 2, 3].map((n) => (
-          <div key={n} className="flex items-center gap-2 flex-1">
-            <div
-              className={`w-8 h-8 rounded-full grid place-items-center text-xs font-extrabold ${
-                step >= n ? 'bg-forest-900 text-white' : 'bg-white border border-line text-muted'
-              }`}
-            >
-              {n}
-            </div>
-            <div className="text-xs font-bold text-muted hidden sm:block">
-              {['Informasi produk', 'Detail, CP & media', 'Periksa & terbitkan'][n - 1]}
-            </div>
-            {n < 3 && <div className={`h-px flex-1 ${step > n ? 'bg-forest-700' : 'bg-line'}`} />}
+    <>
+      <form onSubmit={handleSubmit} className="max-w-2xl mx-auto space-y-5">
+        {/* 3-STEP PROGRESS BAR */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between text-xs font-extrabold">
+            <span className="pill pill-green">
+              {isEdit ? `EDIT LANGKAH ${step} DARI 3` : `LANGKAH ${step} DARI 3 • TERNAK`}
+            </span>
+            <span className="text-muted">
+              {step === 1 ? 'Data Utama' : step === 2 ? 'Riwayat Kesehatan' : 'Foto, Harga & Kontak'}
+            </span>
           </div>
-        ))}
-      </div>
-
-      {restored && (
-        <div className="notice notice-green mb-5">
-          Draft sebelumnya dipulihkan dari perangkat ini. Periksa kembali informasi sebelum dikirim.
+          <div className="grid grid-cols-3 gap-2">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className={`h-1.5 rounded-full transition-colors ${n <= step ? 'bg-forest-800' : 'bg-line'}`}
+              />
+            ))}
+          </div>
         </div>
-      )}
 
-      {step === 1 && (
-        <div className="card p-6 space-y-5">
-          <div>
-            <h2 className="h3 text-forest-900">Informasi dasar</h2>
-            <p className="text-sm text-muted mt-1">
-              Isi data awal ternak (Pedet, Pejantan, atau Indukan). Gunakan informasi yang benar dan dapat diverifikasi.
-            </p>
-          </div>
-          <div className="field">
-            <label className="label">Jenis ternak</label>
-            <select
-              className="input"
-              value={form.categorySlug}
-              onChange={(e) => update('categorySlug', e.target.value)}
-            >
-              <option value="pedet-sapi">Pedet</option>
-              <option value="pejantan-sapi">Pejantan</option>
-              <option value="indukan-sapi">Indukan</option>
-            </select>
-          </div>
-          <div className="field">
-            <label className="label">Nama produk</label>
-            <input
-              className="input"
-              value={form.titleId}
-              onChange={(e) => update('titleId', e.target.value)}
-              required
-              minLength={5}
-              placeholder={
-                form.categorySlug === 'pejantan-sapi'
-                  ? 'Contoh: Pejantan Sapi Limousin 24 Bulan'
-                  : form.categorySlug === 'indukan-sapi'
-                  ? 'Contoh: Indukan Sapi PO Produktif'
-                  : 'Contoh: Pedet Sapi Jantan Limousin Cross'
-              }
-            />
-          </div>
-          <div className="field">
-            <label className="label">Deskripsi produk</label>
-            <textarea
-              className="input min-h-32"
-              value={form.descriptionId}
-              onChange={(e) => update('descriptionId', e.target.value)}
-              required
-              minLength={10}
-              placeholder="Jelaskan informasi ternak secara faktual."
-            />
-          </div>
-          <div className="grid sm:grid-cols-2 gap-4">
+        {/* STEP 1/3 — DATA UTAMA TERNAK */}
+        {step === 1 && (
+          <div className="card p-5 sm:p-7 space-y-5">
+            <div>
+              <h2 className="h2 text-forest-900">{isEdit ? 'Edit Data Utama Ternak' : 'Data Utama Ternak'}</h2>
+              <p className="text-xs sm:text-sm text-muted mt-1">
+                Parameter ini otomatis digunakan untuk filter ternak di halaman katalog produk.
+              </p>
+            </div>
+
             <div className="field">
-              <label className="label">Harga (opsional, rupiah)</label>
+              <label className="label">Jenis Ternak *</label>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    ['pedet-sapi', 'Pedet'],
+                    ['pejantan-sapi', 'Pejantan'],
+                    ['indukan-sapi', 'Indukan'],
+                  ] as const
+                ).map(([slug, label]) => (
+                  <button
+                    key={slug}
+                    type="button"
+                    onClick={() => setCategorySlug(slug)}
+                    className={`rounded-xl py-2.5 text-xs sm:text-sm font-bold border transition ${
+                      categorySlug === slug
+                        ? 'bg-forest-800 text-white border-forest-800'
+                        : 'bg-ivory text-ink border-line hover:border-forest-700/40'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="field">
+              <label className="label">Identitas Ternak *</label>
+              <input
+                className="input"
+                value={titleId}
+                onChange={(e) => setTitleId(e.target.value)}
+                placeholder="Contoh: Pedet Limousin Cross #SM-2026-014"
+                required
+                minLength={5}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3.5">
+              <div className="field">
+                <label className="label">Umur (Bulan) *</label>
+                <input
+                  className="input"
+                  type="number"
+                  min={0}
+                  max={240}
+                  value={ageMonths}
+                  onChange={(e) => setAgeMonths(e.target.value)}
+                  placeholder="Contoh: 7"
+                  required
+                />
+              </div>
+              <div className="field">
+                <label className="label">Bobot Badan (kg) *</label>
+                <input
+                  className="input"
+                  type="number"
+                  min={1}
+                  step="0.5"
+                  value={bodyWeightKg}
+                  onChange={(e) => setBodyWeightKg(e.target.value)}
+                  placeholder="Contoh: 145"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="field">
+              <label className="label">Jenis Kelamin *</label>
+              <div className="grid grid-cols-2 gap-2.5">
+                {(['Jantan', 'Betina'] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setSex(g)}
+                    className={`rounded-xl py-2.5 text-sm font-bold border transition ${
+                      sex === g
+                        ? 'bg-forest-800 text-white border-forest-800'
+                        : 'bg-ivory text-ink border-line hover:border-forest-700/40'
+                    }`}
+                  >
+                    {g === 'Jantan' ? '♂ Jantan' : '♀ Betina'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (validateStep1()) setStep(2);
+                }}
+                className="btn btn-primary w-full sm:w-auto"
+              >
+                Lanjut: Riwayat Kesehatan <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 2/3 — RIWAYAT KESEHATAN & REPRODUKSI (OPSIONAL) */}
+        {step === 2 && (
+          <div className="card p-5 sm:p-7 space-y-5">
+            <div>
+              <h2 className="h2 text-forest-900">
+                {isEdit ? 'Edit Riwayat Kesehatan' : 'Riwayat Kesehatan & Reproduksi'}
+              </h2>
+              <p className="text-xs sm:text-sm text-muted mt-1">
+                Opsional — tingkatkan kepercayaan pembeli dengan catatan kesehatan ringkas.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-xs font-bold text-forest-700 inline-flex items-center gap-1.5">
+                <Sparkles size={13} /> Pilihan cepat (ketuk untuk menambahkan):
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {QUICK_HEALTH_CHIPS.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => appendHealthChip(chip)}
+                    className="pill pill-green hover:brightness-95 transition"
+                  >
+                    + {chip}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="field">
+              <label className="label">Catatan Kesehatan (Opsional)</label>
+              <textarea
+                className="input min-h-[100px]"
+                value={healthSummary}
+                onChange={(e) => setHealthSummary(e.target.value)}
+                placeholder="Contoh: Sehat, sudah diberi obat cacing dan vaksinasi PMK..."
+              />
+            </div>
+
+            <div className="field">
+              <label className="label">Catatan Reproduksi / Indukan (Opsional)</label>
+              <textarea
+                className="input min-h-[84px]"
+                value={reproductiveSummary}
+                onChange={(e) => setReproductiveSummary(e.target.value)}
+                placeholder="Contoh: Indukan sehat dengan riwayat kelahiran normal..."
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <button type="button" onClick={() => setStep(1)} className="btn btn-outline">
+                <ChevronLeft size={16} /> Kembali
+              </button>
+              <button type="button" onClick={() => setStep(3)} className="btn btn-primary">
+                Lanjut: Foto &amp; Harga <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3/3 — FOTO, HARGA PENAWARAN & KONTAK */}
+        {step === 3 && (
+          <div className="card p-5 sm:p-7 space-y-5">
+            <div>
+              <h2 className="h2 text-forest-900">
+                {isEdit ? 'Edit Foto Ternak & Harga Penawaran' : 'Foto Ternak & Harga Penawaran'}
+              </h2>
+              <p className="text-xs sm:text-sm text-muted mt-1">
+                Unggah foto aktual ternak (tampil di bawah kotak unggah) dan tentukan harga penawaran.
+              </p>
+            </div>
+
+            {/* ALWAYS-VISIBLE PHOTO UPLOAD DROPZONE + PREVIEW GRID BELOW */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="label">Foto Ternak</label>
+                <span className="pill pill-green">{mediaUrls.length}/5 Foto • Auto-WebP</span>
+              </div>
+
+              <label className="block rounded-2xl border-2 border-dashed border-forest-700/50 bg-ivory hover:bg-forest-50 transition p-6 text-center cursor-pointer">
+                <UploadCloud size={26} className="mx-auto text-forest-800" />
+                <div className="font-extrabold text-sm text-forest-900 mt-2">
+                  {uploading ? 'Mengompresi & Mengunggah Foto...' : 'Ambil Foto / Pilih Galeri'}
+                </div>
+                <div className="text-xs text-muted mt-1">Maks 5 foto • Otomatis dikompres ≤ 800 KB</div>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  disabled={uploading}
+                  className="hidden"
+                  onChange={(e) => handlePhotoUpload(e.target.files)}
+                />
+              </label>
+
+              {mediaUrls.length > 0 && (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+                  {mediaUrls.map((url, idx) => (
+                    <div
+                      key={`${url}-${idx}`}
+                      className="relative rounded-xl overflow-hidden border border-line aspect-[4/3] bg-ivory"
+                    >
+                      <img src={url} alt={`Foto ternak ${idx + 1}`} className="w-full h-full object-cover" />
+                      {idx === 0 && (
+                        <span className="absolute top-1.5 left-1.5 rounded-md bg-forest-900/90 text-white text-[9px] font-extrabold px-1.5 py-0.5">
+                          UTAMA
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        aria-label="Hapus foto"
+                        onClick={() => setDeletePhotoIdx(idx)}
+                        className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-ink/80 hover:bg-red-700 text-white grid place-items-center transition"
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* HARGA PENAWARAN */}
+            <div className="field">
+              <label className="label">Harga Penawaran (IDR, Opsional)</label>
               <input
                 className="input"
                 type="number"
-                min="1"
-                value={form.priceAmount}
-                onChange={(e) => update('priceAmount', e.target.value)}
-                placeholder="Kosongkan jika melalui negosiasi"
+                min={0}
+                value={priceAmount}
+                onChange={(e) => setPriceAmount(e.target.value)}
+                placeholder="Kosongkan untuk menampilkan 'Hubungi untuk harga'"
               />
             </div>
-            <div className="field">
-              <label className="label">Jenis harga</label>
-              <select
-                className="input"
-                value={form.priceType}
-                onChange={(e) => update('priceType', e.target.value)}
-              >
-                <option value="contact_for_quote">Hubungi untuk harga</option>
-                <option value="negotiable">Dapat dinegosiasikan</option>
-                <option value="fixed">Harga tetap</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {step === 2 && (
-        <div className="card p-6 space-y-5">
-          <div>
-            <h2 className="h3 text-forest-900">Detail spesifik, Contact Person & dokumentasi</h2>
-            <p className="text-sm text-muted mt-1">
-              Lengkapi data fisik ternak, pilih Contact Person (akun sendiri atau akun seller lain), dan unggah foto.
-            </p>
-          </div>
-          {cattle && (
-            <>
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div className="field">
-                  <label className="label">Kode ternak / ear tag</label>
-                  <input className="input" value={form.cattleCode} onChange={(e) => update('cattleCode', e.target.value)} />
-                </div>
-                <div className="field">
-                  <label className="label">Ras / jenis sapi</label>
-                  <input className="input" value={form.breed} onChange={(e) => update('breed', e.target.value)} />
-                </div>
-                <div className="field">
-                  <label className="label">Jenis kelamin</label>
-                  <select className="input" value={form.sex} onChange={(e) => update('sex', e.target.value)}>
-                    <option value="">Pilih</option>
-                    <option>Jantan</option>
-                    <option>Betina</option>
-                  </select>
-                </div>
-                <div className="field">
-                  <label className="label">Umur (bulan)</label>
-                  <input
-                    className="input"
-                    type="number"
-                    min="0"
-                    max="240"
-                    value={form.ageMonths}
-                    onChange={(e) => update('ageMonths', e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label className="label">Bobot badan (kg)</label>
-                  <input
-                    className="input"
-                    type="number"
-                    min="0"
-                    step="0.1"
-                    value={form.bodyWeightKg}
-                    onChange={(e) => update('bodyWeightKg', e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label className="label">Riwayat kesehatan (opsional)</label>
-                  <input
-                    className="input"
-                    value={form.healthSummary}
-                    onChange={(e) => update('healthSummary', e.target.value)}
-                  />
-                </div>
+            {/* CONTACT PERSON CARD (FIGMA M6d / A4b-4) */}
+            <div className="rounded-2xl bg-forest-100/70 border border-emerald-200 p-4 space-y-3">
+              <div className="font-extrabold text-xs uppercase tracking-wider text-forest-900">
+                {isAdminActor ? 'Kontak Akun Penjual / Admin (Wajib)' : 'Kontak Penanggung Jawab Listing'}
               </div>
 
-              <div className="field">
-                <label className="label">Ringkasan reproduksi (opsional)</label>
-                <textarea
-                  className="input"
-                  value={form.reproductiveSummary}
-                  onChange={(e) => update('reproductiveSummary', e.target.value)}
-                />
+              <div className="text-sm font-extrabold text-ink">
+                {contactMode === 'other_seller'
+                  ? contactLabel || 'Belum dipilih — silakan cari akun penjual / admin'
+                  : `${currentSeller?.displayName || 'Akun Anda'} • ${currentSeller?.whatsappNumber || 'WA dari Profil'}`}
               </div>
 
-              {/* CONTACT PERSON SELECTOR (SELF OR SEARCH OTHER SELLER FROM DB) */}
-              <div className="border-t border-line pt-5 space-y-4">
-                <div>
-                  <h3 className="font-extrabold text-forest-900">Contact Person Produk</h3>
-                  <p className="text-xs text-muted mt-1">
-                    Gunakan akun Anda sendiri atau pilih akun seller lain dari database sebagai Contact Person WhatsApp untuk pembeli.
-                  </p>
-                </div>
+              <p className="text-xs text-muted">
+                {isAdminActor
+                  ? 'Pilih akun peternak pemilik sapi atau akun Admin FKH UGM sebagai kontak listing ini.'
+                  : 'Perubahan nama/nomor WA di profil akun otomatis memperbarui kontak pada seluruh listing terkait.'}
+              </p>
 
-                <div className="grid sm:grid-cols-2 gap-3">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setContactMode('other_seller');
+                    setPickerOpen(true);
+                  }}
+                  className="btn btn-outline bg-white !min-h-[38px] !py-1.5 !px-3.5 text-xs flex-1 justify-between"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Users size={14} />
+                    {isAdminActor ? 'Cari Akun Penjual / Admin' : 'Gunakan Kontak Peternak / Admin Lain'}
+                  </span>
+                  <span className="text-forest-700">Cari →</span>
+                </button>
+                {!isAdminActor && contactMode === 'other_seller' && (
                   <button
                     type="button"
                     onClick={() => {
-                      update('contactPersonMode', 'self');
-                      update('contactSellerId', currentSeller?.id || '');
-                      update('contactSellerLabel', '');
+                      setContactMode('self');
+                      setContactSellerId('');
+                      setContactLabel('');
                     }}
-                    className={`p-4 rounded-xl border text-left transition ${
-                      form.contactPersonMode === 'self'
-                        ? 'border-forest-900 bg-ivory ring-1 ring-forest-900'
-                        : 'border-line bg-white hover:bg-ivory/50'
-                    }`}
+                    className="btn btn-outline bg-white !min-h-[38px] !py-1.5 !px-3 text-xs"
                   >
-                    <div className="flex items-center gap-2 font-extrabold text-sm text-forest-900">
-                      <UserCheck size={17} /> Gunakan Akun Saya
-                    </div>
-                    <p className="text-xs text-muted mt-1">
-                      {currentSeller?.displayName || 'Akun yang sedang login'}
-                      {currentSeller?.whatsappNumber ? ` • ${currentSeller.whatsappNumber}` : ''}
-                    </p>
+                    Pakai Akun Sendiri
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      update('contactPersonMode', 'other_seller');
-                      if (form.contactSellerId === currentSeller?.id) {
-                        update('contactSellerId', '');
-                        update('contactSellerLabel', '');
-                      }
-                    }}
-                    className={`p-4 rounded-xl border text-left transition ${
-                      form.contactPersonMode === 'other_seller'
-                        ? 'border-forest-900 bg-ivory ring-1 ring-forest-900'
-                        : 'border-line bg-white hover:bg-ivory/50'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 font-extrabold text-sm text-forest-900">
-                      <Users size={17} /> Pilih Seller Lain (Cari dari Database)
-                    </div>
-                    <p className="text-xs text-muted mt-1">
-                      Cari akun seller aktif lain untuk dijadikan Contact Person listing ini.
-                    </p>
-                  </button>
-                </div>
-
-                {form.contactPersonMode === 'self' ? (
-                  <div className="grid sm:grid-cols-2 gap-4 bg-ivory/60 p-4 rounded-xl border border-line">
-                    <div className="field">
-                      <label className="label">Nama Contact Person</label>
-                      <input
-                        className="input"
-                        value={form.ownerName}
-                        onChange={(e) => update('ownerName', e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div className="field">
-                      <label className="label">WhatsApp Contact Person (+62)</label>
-                      <input
-                        className="input"
-                        value={form.ownerWhatsapp}
-                        onChange={(e) => update('ownerWhatsapp', e.target.value)}
-                        required
-                        placeholder="+628..."
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="bg-ivory/60 p-4 rounded-xl border border-line space-y-4">
-                    {form.contactSellerId && form.contactSellerLabel ? (
-                      <div className="flex items-center justify-between gap-3 bg-white border border-forest-700 rounded-xl p-4">
-                        <div>
-                          <div className="text-[11px] font-bold uppercase tracking-wide text-forest-700">
-                            Contact Person Terpilih
-                          </div>
-                          <div className="font-extrabold text-forest-900 mt-0.5">{form.contactSellerLabel}</div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            update('contactSellerId', '');
-                            update('contactSellerLabel', '');
-                          }}
-                          className="btn btn-outline !min-h-[36px] !py-1.5 !px-3 text-xs"
-                        >
-                          <X size={14} /> Ganti
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="field">
-                          <label className="label">Cari Akun Penjual / Admin (Database)</label>
-                          <div className="relative">
-                            <Search
-                              size={16}
-                              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
-                            />
-                            <input
-                              type="text"
-                              className="input !pl-10"
-                              value={sellerQuery}
-                              onChange={(e) => setSellerQuery(e.target.value)}
-                              placeholder="Ketik nama penjual, admin, email, atau nama kelompok..."
-                            />
-                          </div>
-                        </div>
-
-                        {searchError && <div className="notice notice-red text-xs">{searchError}</div>}
-
-                        <div className="space-y-2 max-h-60 overflow-y-auto">
-                          {searchingSellers ? (
-                            <p className="text-xs text-muted py-3 text-center">Mencari akun penjual &amp; admin...</p>
-                          ) : sellerResults.length === 0 ? (
-                            <p className="text-xs text-muted py-3 text-center">
-                              Tidak ditemukan akun penjual atau admin aktif yang cocok dengan pencarian Anda.
-                            </p>
-                          ) : (
-                            sellerResults.map((s) => (
-                              <button
-                                key={s.id}
-                                type="button"
-                                disabled={!s.hasWhatsapp}
-                                onClick={() => {
-                                  update('contactSellerId', s.id);
-                                  update(
-                                    'contactSellerLabel',
-                                    `${s.displayName} • ${s.partnerGroupName}${s.whatsappMasked ? ` (${s.whatsappMasked})` : ''}`
-                                  );
-                                  update('ownerName', s.displayName);
-                                }}
-                                className={`w-full text-left p-3 rounded-xl border flex items-center justify-between gap-3 transition ${
-                                  s.hasWhatsapp
-                                    ? 'bg-white border-line hover:border-forest-700 hover:bg-ivory/40'
-                                    : 'bg-white/60 border-line opacity-60 cursor-not-allowed'
-                                }`}
-                              >
-                                <div>
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-extrabold text-sm text-forest-900">{s.displayName}</span>
-                                    {s.role && s.role !== 'seller' && (
-                                      <span className="pill pill-yellow !text-[10px] !py-0.5 !px-2">
-                                        {s.roleLabel || 'Admin'}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="text-xs text-muted mt-0.5">
-                                    {s.partnerGroupName} •{' '}
-                                    {s.hasWhatsapp ? s.whatsappMasked : 'Nomor WhatsApp belum diisi'}
-                                  </div>
-                                </div>
-                                <span className={`pill ${s.hasWhatsapp ? 'pill-green' : 'pill-gray'}`}>
-                                  {s.hasWhatsapp ? 'Pilih' : 'Tanpa WA'}
-                                </span>
-                              </button>
-                            ))
-                          )}
-                        </div>
-                      </>
-                    )}
-
-                    <label className="flex items-start gap-3 text-xs pt-1">
-                      <input
-                        type="checkbox"
-                        checked={form.ownerConsent}
-                        onChange={(e) => update('ownerConsent', e.target.checked)}
-                        className="mt-1"
-                      />
-                      <span>
-                        Saya telah memperoleh persetujuan dari akun penjual / admin yang dipilih untuk dicantumkan sebagai
-                        Contact Person WhatsApp pada listing ternak ini.
-                      </span>
-                    </label>
-                  </div>
                 )}
               </div>
-            </>
-          )}
+            </div>
 
-          <div className="border-t border-line pt-5">
-            <label className="label">Foto produk (maks. 6 gambar; JPG/PNG/WebP)</label>
-            <label className="border border-dashed border-forest-700 rounded-xl p-6 grid place-items-center text-center cursor-pointer hover:bg-ivory">
-              <UploadCloud className="text-forest-700" size={28} />
-              <span className="font-extrabold text-forest-900 mt-2">Pilih foto dari perangkat</span>
-              <span className="text-xs text-muted">Gambar akan dikompresi menjadi WebP sebelum diunggah.</span>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                className="hidden"
-                onChange={(e) => pick(e.target.files)}
-              />
-            </label>
-            {(previews.length > 0 || mediaUrls.length > 0) && (
-              <div className="grid grid-cols-3 gap-3 mt-4">
-                {(previews.length ? previews : mediaUrls).map((src, i) => (
-                  <img src={src} key={src} alt={`Preview ${i + 1}`} className="w-full aspect-square object-cover rounded-lg" />
-                ))}
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <button type="button" onClick={() => setStep(2)} className="btn btn-outline">
+                <ChevronLeft size={16} /> Kembali
+              </button>
+              <button type="submit" disabled={submitting} className="btn btn-primary">
+                <Check size={16} /> {isEdit ? 'Simpan & Perbarui' : 'Terbitkan Ternak'}
+              </button>
+            </div>
+          </div>
+        )}
+      </form>
+
+      {/* CONTACT PICKER OVERLAY (FIGMA M6e / D6d / A4d / DA4d) */}
+      {pickerOpen && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Cari Akun Penjual atau Admin">
+          <div className="bg-white w-full max-w-lg rounded-2xl border border-line shadow-2xl p-5 sm:p-6 space-y-4 max-h-[88vh] flex flex-col">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-extrabold text-lg text-forest-900">Cari Akun Penjual / Admin</h3>
+                <p className="text-xs text-muted mt-0.5">
+                  Pilih akun dari Sedyo Makmur, Sedyo Manunggal, atau Tim Admin FKH UGM.
+                </p>
               </div>
-            )}
-            {mediaUrls.length > 0 && <p className="text-xs text-green-700 mt-2">{mediaUrls.length} foto berhasil diproses.</p>}
+              <button
+                type="button"
+                onClick={() => setPickerOpen(false)}
+                className="p-2 rounded-xl border border-line text-muted hover:text-ink"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="relative">
+              <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+              <input
+                className="input !pl-10"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari nama penjual, admin, atau kelompok..."
+                autoFocus
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ['all', 'Semua'],
+                  ['sedyo-makmur', 'Sedyo Makmur'],
+                  ['sedyo-manunggal', 'Sedyo Manunggal'],
+                  ['admin', 'Admin'],
+                ] as const
+              ).map(([k, lbl]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setGroupFilter(k)}
+                  className={`pill ${groupFilter === k ? 'bg-forest-800 text-white' : 'bg-ivory text-muted border border-line'}`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+              {searching ? (
+                <div className="py-8 text-center text-xs text-muted">Mencari akun di database...</div>
+              ) : filteredContacts.length === 0 ? (
+                <div className="py-8 text-center text-xs text-muted">Tidak ditemukan akun aktif yang cocok.</div>
+              ) : (
+                filteredContacts.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    disabled={!c.hasWhatsapp}
+                    onClick={() => {
+                      setContactSellerId(c.id);
+                      setContactLabel(`${c.displayName} • ${c.partnerGroupName} (${c.whatsappMasked || 'WA Aktif'})`);
+                      if (c.partnerGroupId) setSelectedGroupId(c.partnerGroupId);
+                      setPickerOpen(false);
+                    }}
+                    className="w-full text-left rounded-xl border border-line p-3.5 hover:border-forest-700 hover:bg-forest-50 transition flex items-center justify-between gap-3 disabled:opacity-50"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-extrabold text-sm text-forest-900 truncate">{c.displayName}</span>
+                        {c.role && c.role !== 'seller' && (
+                          <span className="pill pill-yellow !text-[10px] !py-0.5 !px-2">{c.roleLabel || 'Admin'}</span>
+                        )}
+                      </div>
+                      <div className="text-xs text-muted mt-0.5 truncate">
+                        {c.partnerGroupName} • {c.hasWhatsapp ? c.whatsappMasked : 'Belum ada WA'}
+                      </div>
+                    </div>
+                    <span className={`pill shrink-0 ${c.hasWhatsapp ? 'bg-forest-800 text-white' : 'pill-gray'}`}>
+                      {c.hasWhatsapp ? 'Pilih' : 'Tanpa WA'}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}
 
-      {step === 3 && (
-        <div className="card p-6 space-y-5">
-          <div>
-            <h2 className="h3 text-forest-900">
-              {product ? 'Periksa perubahan sebelum disimpan' : 'Periksa sebelum diterbitkan'}
-            </h2>
-            <p className="text-sm text-muted mt-1">
-              Listing {categoryName} langsung tayang di halaman utama dan katalog tanpa menunggu verifikasi admin, namun tetap dapat dikelola oleh admin.
-            </p>
-          </div>
-          <div className="bg-ivory rounded-xl p-5">
-            <div className="text-xs text-muted">KATEGORI</div>
-            <div className="font-extrabold text-forest-900">{categoryName}</div>
-            <div className="text-xs text-muted mt-4">NAMA PRODUK</div>
-            <div className="font-extrabold">{form.titleId || '—'}</div>
-            <div className="text-xs text-muted mt-4">CONTACT PERSON</div>
-            <div className="font-extrabold text-forest-900">
-              {form.contactPersonMode === 'other_seller'
-                ? form.contactSellerLabel || form.ownerName || 'Seller terpilih'
-                : `${form.ownerName || currentSeller?.displayName || 'Akun Anda'} (Akun Sendiri)`}
-            </div>
-            <div className="text-xs text-muted mt-4">DESKRIPSI</div>
-            <p className="text-sm">{form.descriptionId || '—'}</p>
-            <div className="text-xs text-muted mt-4">DOKUMENTASI</div>
-            <div className="text-sm">
-              {files.length ? `${files.length} foto baru dipilih` : `${mediaUrls.length} foto tersimpan`}
-            </div>
-          </div>
-          <div className="notice notice-green">
-            Pengajuan dan perubahan <b>{categoryName}</b> langsung tayang ke halaman utama &amp; katalog. Histori perubahan tetap tercatat dan <b>Admin tetap dapat mengelola</b> listing kapan saja.
-          </div>
-        </div>
-      )}
+      {/* CONFIRM DELETE PHOTO MODAL (FIGMA M_Modal / D_Modal) */}
+      <ConfirmModal
+        open={deletePhotoIdx !== null}
+        title="Hapus Foto Ini?"
+        description="Foto yang dihapus tidak akan ditampilkan pada katalog produk. Anda masih bisa mengunggah foto pengganti."
+        confirmLabel="Ya, Hapus Foto"
+        danger
+        onCancel={() => setDeletePhotoIdx(null)}
+        onConfirm={() => {
+          if (deletePhotoIdx !== null) {
+            setMediaUrls((prev) => prev.filter((_, i) => i !== deletePhotoIdx));
+          }
+          setDeletePhotoIdx(null);
+        }}
+      />
 
-      {error && <div className="notice notice-red mt-4">{error}</div>}
-      <div className="flex justify-between mt-6">
-        <button
-          type="button"
-          className="btn btn-outline"
-          disabled={step === 1 || busy}
-          onClick={() => setStep((s) => s - 1)}
-        >
-          <ChevronLeft size={16} /> Kembali
-        </button>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            className="btn btn-outline"
-            onClick={() => {
-              localStorage.setItem(draftKey, JSON.stringify(form));
-              setError('Draft tersimpan di perangkat ini.');
-            }}
-          >
-            <Save size={15} /> Simpan Draft
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={busy || uploading}>
-            {step === 3
-              ? busy
-                ? 'Menyimpan...'
-                : product
-                ? `Simpan & Perbarui ${categoryName}`
-                : `Terbitkan ${categoryName}`
-              : 'Lanjut'}{' '}
-            {step < 3 && <ChevronRight size={16} />}
-          </button>
-        </div>
-      </div>
-    </form>
+      {/* LOADING, SUCCESS & ERROR MODALS */}
+      <LoadingModal
+        open={submitting}
+        label={isEdit ? 'Menyimpan perubahan ternak...' : 'Menerbitkan ternak ke katalog...'}
+      />
+      <SuccessModal
+        open={Boolean(successMsg)}
+        title={successMsg}
+        message="Listing ternak langsung tayang di katalog publik Banyurejo Livestock Hub."
+        onClose={() => {
+          setSuccessMsg('');
+          const dest = isAdminActor ? '/admin/reviews' : '/seller/products';
+          triggerNavigationSkeleton(dest);
+          router.push(dest);
+          router.refresh();
+        }}
+      />
+      <ErrorModal open={Boolean(errorMsg)} message={errorMsg} onClose={() => setErrorMsg('')} />
+    </>
   );
 }

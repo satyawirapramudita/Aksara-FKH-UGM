@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { requireRole } from '@/lib/auth';
 import { getDb, audit } from '@/lib/db';
-import { activitySchema } from '../route';
+import { activitySchema } from '@/lib/activity-schema';
+
+const visibilitySchema = z.object({
+  isPublished: z.boolean(),
+});
 
 /**
  * PUT /api/admin/activities/[id]
@@ -67,6 +72,48 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     }
     console.error('[PUT /api/admin/activities/[id]] Failed to update activity:', err);
     return NextResponse.json({ error: 'Gagal memperbarui artikel kegiatan.' }, { status: 500 });
+  }
+}
+
+/**
+ * PATCH /api/admin/activities/[id]
+ * Super Admin only: toggles article public visibility (is_published: 1 = shown, 0 = hidden).
+ */
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const user = await requireRole(['super_admin']);
+  if (!user) {
+    return NextResponse.json(
+      { error: 'Akses ditolak. Hanya Super Admin yang dapat mengubah visibilitas artikel.' },
+      { status: 403 }
+    );
+  }
+
+  try {
+    const { id } = await params;
+    const { isPublished } = visibilitySchema.parse(await req.json());
+    const db = getDb();
+
+    const existing = db.prepare(`SELECT id, title_id FROM activities WHERE id=?`).get(id) as
+      | { id: string; title_id: string }
+      | undefined;
+    if (!existing) {
+      return NextResponse.json({ error: 'Artikel kegiatan tidak ditemukan.' }, { status: 404 });
+    }
+
+    const nextVal = isPublished ? 1 : 0;
+    db.prepare(`UPDATE activities SET is_published = ? WHERE id = ?`).run(nextVal, id);
+    audit(user.id, isPublished ? 'activity.shown' : 'activity.hidden', 'activity', id, {
+      titleId: existing.title_id,
+      isPublished,
+    });
+
+    return NextResponse.json({ ok: true, id, is_published: nextVal });
+  } catch (err: any) {
+    if (err?.issues?.[0]?.message) {
+      return NextResponse.json({ error: err.issues[0].message }, { status: 400 });
+    }
+    console.error('[PATCH /api/admin/activities/[id]] Failed to toggle visibility:', err);
+    return NextResponse.json({ error: 'Gagal mengubah visibilitas artikel.' }, { status: 500 });
   }
 }
 
