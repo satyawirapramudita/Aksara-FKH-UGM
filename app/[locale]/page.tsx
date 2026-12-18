@@ -1,13 +1,13 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowRight, ArrowUpRight, BadgeCheck, Microscope, Users, Target, Handshake, Camera, MapPin } from 'lucide-react';
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import { getDb } from '@/lib/db';
 import { getPublicPageVisibility } from '@/lib/queries';
+import { getSiteImages } from '@/lib/site-images';
 
-export const dynamic = 'force-dynamic';
-
-const hero = '/images/aksara/hero-aksara.jpg';
+export const revalidate = 60;
 
 /**
  * Public Home Page — Aksara Peduli FKH UGM
@@ -20,6 +20,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const db = getDb();
 
   const visibility = getPublicPageVisibility();
+  const siteImg = getSiteImages();
 
   if (!visibility.home) {
     const quickCards = [
@@ -100,7 +101,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       href: `/${locale}/products?category=pedet-sapi`,
       tag: 'Tersedia • Ternak',
       pillClass: 'pill-green',
-      img: '/images/aksara/pedet-sapi.jpg',
+      img: siteImg['home.featuredPedet'],
       meta: 'Nglengsi Wetan',
     },
     {
@@ -110,7 +111,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       href: `/${locale}/products?category=complete-feed`,
       tag: 'Pakan Ternak',
       pillClass: 'pill-green',
-      img: '/images/aksara/complete-feed.jpg',
+      img: siteImg['home.featuredFeed'],
       meta: 'Nglengsi Kulon',
     },
     {
@@ -120,7 +121,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       href: `/${locale}/products?category=tali-medis`,
       tag: 'Showcase Penelitian',
       pillClass: 'pill-yellow',
-      img: '/images/aksara/tali-medis.jpg',
+      img: siteImg['home.featuredTali'],
       meta: 'Teknologi Veteriner',
     },
     {
@@ -130,7 +131,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       href: `/${locale}/products?category=alat-deteksi-estrus-ib`,
       tag: 'Showcase Penelitian',
       pillClass: 'pill-yellow',
-      img: '/images/aksara/inseminator.jpg',
+      img: siteImg['home.featuredInseminator'],
       meta: 'Teknologi Veteriner',
     },
   ];
@@ -142,10 +143,13 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         {/* 1. HERO — AKSARA PEDULI */}
         <section className="relative overflow-hidden bg-forest-900 text-white">
           <div className="relative min-h-[480px] sm:min-h-[540px] flex items-center">
-            <img
-              className="absolute inset-0 w-full h-full object-cover"
-              src={hero}
+            <Image
+              src={siteImg['home.hero']}
               alt="Aksara Peduli FKH UGM di Kalurahan Banyurejo"
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-forest-950/90 via-forest-900/75 to-forest-900/50" />
             <div className="container-page relative z-10 py-16 sm:py-20 grid lg:grid-cols-12 gap-10 items-end">
@@ -367,12 +371,12 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
 
         {/* 3. KOLABORATOR MITRA (BACKGROUND PHOTO + HERO GRADIENT OVERLAY — 1:1 FIGMA Section/KolaboratorSingkat) */}
         <section className="relative overflow-hidden bg-forest-950 py-14 sm:py-16">
-          <img
-            src={hero}
+          <Image
+            src={siteImg['home.collabBg']}
             alt="Latar belakang kelompok ternak mitra Banyurejo"
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 w-full h-full object-cover"
+            fill
+            sizes="100vw"
+            className="object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-forest-950/90 via-forest-900/78 to-forest-900/65" />
 
@@ -401,7 +405,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                   slug: 'sedyo-makmur',
                   badge: 'Pembibitan & Pedet',
                   location: 'Nglengsi Wetan, Banyurejo, Tempel, Sleman',
-                  img: '/images/aksara/sedyo-makmur.jpg',
+                  img: siteImg['home.collabSedyoMakmur'],
                   desc: 'Berfokus pada pemeliharaan induk, manajemen reproduksi, serta pembibitan sapi hingga menghasilkan pedet berkualitas.',
                   meta: '24 anggota • Aktif sejak 2019',
                 },
@@ -410,7 +414,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                   slug: 'sedyo-manunggal',
                   badge: 'Pemeliharaan & Penggemukan',
                   location: 'Nglengsi Kulon, Banyurejo, Tempel, Sleman',
-                  img: '/images/aksara/sedyo-manunggal.jpg',
+                  img: siteImg['home.collabSedyoManunggal'],
                   desc: 'Berfokus pada pemeliharaan, formulasi pakan complete feed, dan penggemukan sapi potong berbasis kandang kelompok.',
                   meta: '30 anggota • Aktif sejak 2020',
                 },
@@ -420,13 +424,13 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                   href={`/${locale}/partners/${g.slug}`}
                   className="bg-white rounded-2xl border border-white/20 shadow-xl overflow-hidden flex flex-col sm:flex-row transition duration-200 hover:-translate-y-0.5"
                 >
-                  <div className="sm:w-[44%] shrink-0 bg-ivory">
-                    <img
+                  <div className="relative sm:w-[44%] h-48 sm:h-auto sm:min-h-[240px] shrink-0 bg-ivory">
+                    <Image
                       src={g.img}
                       alt={`Kolaborator ${g.name}`}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-48 sm:h-full sm:min-h-[240px] object-cover"
+                      fill
+                      sizes="(max-width: 640px) 100vw, 28vw"
+                      className="object-cover"
                     />
                   </div>
                   <div className="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-4">
@@ -476,13 +480,13 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                   href={item.href}
                   className="card card-hover overflow-hidden flex flex-col md:flex-row shrink-0 w-[285px] snap-start md:w-auto bg-white"
                 >
-                  <div className="md:w-[42%] shrink-0 bg-ivory">
-                    <img
+                  <div className="relative md:w-[42%] h-44 md:h-auto md:min-h-[215px] shrink-0 bg-ivory">
+                    <Image
                       src={item.img}
                       alt={item.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-44 md:h-full md:min-h-[215px] object-cover"
+                      fill
+                      sizes="(max-width: 768px) 285px, 24vw"
+                      className="object-cover"
                     />
                   </div>
                   <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between gap-4">
@@ -539,39 +543,41 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
               {[
                 {
-                  src: '/images/aksara/pedet-sapi.jpg',
+                  src: siteImg['home.activityGallery1'],
                   caption: 'Pengobatan Masal & Pemeriksaan Sapi',
                 },
                 {
-                  src: '/images/aksara/complete-feed.jpg',
+                  src: siteImg['home.activityGallery2'],
                   caption: 'Pelatihan Pembuatan Complete Feed',
                 },
                 {
-                  src: '/images/aksara/inseminator.jpg',
+                  src: siteImg['home.activityGallery3'],
                   caption: 'Aplikasi Alat Deteksi Estrus & IB',
                 },
                 {
-                  src: '/images/aksara/tali-medis.jpg',
+                  src: siteImg['home.activityGallery4'],
                   caption: 'Pelatihan SOP Tali Medis Distokia',
                 },
                 {
-                  src: '/images/aksara/kegiatan-sosialisasi.jpg',
+                  src: siteImg['home.activityGallery5'],
                   caption: 'Sosialisasi Kesehatan & Reproduksi',
                 },
                 {
-                  src: '/images/aksara/kegiatan-usg.jpg',
+                  src: siteImg['home.activityGallery6'],
                   caption: 'Pemeriksaan Kebuntingan & USG',
                 },
               ].map((photo) => (
                 <Link
                   key={photo.caption}
                   href={`/${locale}/activities`}
-                  className="group relative rounded-2xl overflow-hidden border border-line bg-ivory block"
+                  className="group relative aspect-[4/3] rounded-2xl overflow-hidden border border-line bg-ivory block"
                 >
-                  <img
+                  <Image
                     src={photo.src}
                     alt={photo.caption}
-                    className="w-full aspect-[4/3] object-cover transition duration-300 group-hover:scale-105"
+                    fill
+                    sizes="(max-width: 768px) 50vw, 33vw"
+                    className="object-cover transition duration-300 group-hover:scale-105"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-3 sm:p-4">
                     <div className="text-white text-xs sm:text-sm font-bold leading-snug">{photo.caption}</div>

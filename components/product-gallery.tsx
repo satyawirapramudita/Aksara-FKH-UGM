@@ -1,6 +1,7 @@
 'use client';
 
 import { TouchEvent, useRef, useState } from 'react';
+import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export type GalleryMediaItem = {
@@ -63,16 +64,19 @@ export default function ProductGallery({
 
   return (
     <div className="space-y-3 sm:space-y-3.5">
-      {/* Main Highlighted Image with Left / Right Arrows */}
+      {/* Main Highlighted Image with Left / Right Arrows (LCP Priority) */}
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative group rounded-2xl overflow-hidden bg-white border border-line select-none"
+        className="relative aspect-[4/3] group rounded-2xl overflow-hidden bg-white border border-line select-none"
       >
-        <img
+        <Image
           src={current.url}
           alt={isDemo ? 'Gambar demonstrasi' : current.alt || fallbackAlt}
-          className="w-full aspect-[4/3] object-cover transition-opacity duration-200"
+          fill
+          priority={activeIdx === 0}
+          sizes="(max-width: 1024px) 100vw, 58vw"
+          className="object-cover transition-opacity duration-200"
         />
 
         {total > 1 && (
@@ -119,18 +123,18 @@ export default function ProductGallery({
                 aria-selected={isActive}
                 aria-label={`Tampilkan foto ${idx + 1}`}
                 onClick={() => setActiveIdx(idx)}
-                className={`relative rounded-xl overflow-hidden bg-white border-2 transition-all duration-150 focus:outline-none ${
+                className={`relative aspect-[4/3] rounded-xl overflow-hidden bg-white border-2 transition-all duration-150 focus:outline-none ${
                   isActive
                     ? 'border-forest-900 ring-2 ring-forest-900/25 opacity-100 scale-[1.01]'
                     : 'border-line opacity-70 hover:opacity-100 hover:border-forest-700/50'
                 }`}
               >
-                <img
+                <Image
                   src={m.url}
                   alt={m.alt || `${fallbackAlt} — foto ${idx + 1}`}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full aspect-[4/3] object-cover"
+                  fill
+                  sizes="160px"
+                  className="object-cover"
                 />
               </button>
             );

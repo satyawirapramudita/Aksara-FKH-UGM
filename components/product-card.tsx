@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 
@@ -77,16 +78,16 @@ export default function ProductCard({ p, locale = 'id' }: { p: any; locale?: str
     <article className="card card-hover flex flex-col overflow-hidden bg-white">
       {/* Thumbnail: inset rounded on mobile (MP4), full-bleed with status badge on desktop */}
       <Link href={`/${locale}/products/${p.slug}`} className="relative block p-2 pb-0 sm:p-0 bg-white sm:bg-ivory">
-        <div className="relative overflow-hidden rounded-xl sm:rounded-none bg-ivory">
-          <img
+        <div className="relative aspect-[4/3] overflow-hidden rounded-xl sm:rounded-none bg-ivory">
+          <Image
             src={
               p.imageUrl ||
-              'https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=1000&q=80'
+              '/images/aksara/pedet-sapi.jpg'
             }
             alt={p.isDemo ? 'Gambar ilustrasi data demo' : p.imageAlt || p.title}
-            loading="lazy"
-            decoding="async"
-            className="w-full aspect-[4/3] object-cover"
+            fill
+            sizes="(max-width: 640px) 46vw, (max-width: 1280px) 32vw, 310px"
+            className="object-cover"
           />
         </div>
         <span

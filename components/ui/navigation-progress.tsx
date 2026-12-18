@@ -1,18 +1,27 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
   ActivitiesSkeleton,
   ActivityDetailSkeleton,
-  AuthSkeleton,
   PartnersSkeleton,
-  PortalSkeleton,
   ProductCatalogSkeleton,
   ProductDetailSkeleton,
   PublicHomeSkeleton,
 } from '@/components/ui/skeleton';
 import { triggerCatalogGridSkeleton } from '@/components/catalog-results-shell';
+
+// Code-split portal & auth skeletons so public pages do not bundle them eagerly
+const LazyAuthSkeleton = dynamic(
+  () => import('@/components/ui/skeleton').then((m) => m.AuthSkeleton),
+  { ssr: false }
+);
+const LazyPortalSkeleton = dynamic(
+  () => import('@/components/ui/skeleton').then((m) => m.PortalSkeleton),
+  { ssr: false }
+);
 
 const ROUTE_TRANSITION_EVENT = 'aksara:route-transition';
 
@@ -36,10 +45,10 @@ export function triggerNavigationSkeleton(targetPath: string) {
  */
 function renderTargetSkeleton(targetPath: string) {
   if (targetPath.startsWith('/auth')) {
-    return <AuthSkeleton />;
+    return <LazyAuthSkeleton />;
   }
   if (targetPath.startsWith('/seller') || targetPath.startsWith('/admin')) {
-    return <PortalSkeleton />;
+    return <LazyPortalSkeleton />;
   }
   if (/^\/(id|en)\/products\/[^/]+/.test(targetPath)) {
     return <ProductDetailSkeleton />;

@@ -4,27 +4,32 @@ import { useCallback, useEffect, useMemo, useState, FormEvent } from 'react';
 import Link from 'next/link';
 import { RefreshCw, Plus, X, CheckCircle2, Package } from 'lucide-react';
 import AdminProductCard from '@/components/admin-product-card';
+import { cachedFetchJson, invalidateClientCache } from '@/lib/client-cache';
 
 type NonCattleForm = {
   id?: string;
   categorySlug: 'complete-feed' | 'tali-medis' | 'alat-deteksi-estrus-ib';
-  displayMode: 'commercial' | 'research_showcase';
   titleId: string;
   priceAmount: string;
   priceUnit: string;
   descriptionId: string;
+  ownerName: string;
+  ownerWhatsapp: string;
   marketplaceShopee: string;
+  marketplaceTokopedia: string;
   imageUrl: string;
 };
 
 const EMPTY_FORM: NonCattleForm = {
   categorySlug: 'complete-feed',
-  displayMode: 'commercial',
   titleId: '',
   priceAmount: '',
   priceUnit: '/ karung',
   descriptionId: '',
+  ownerName: '',
+  ownerWhatsapp: '',
   marketplaceShopee: '',
+  marketplaceTokopedia: '',
   imageUrl: '/images/aksara/complete-feed.jpg',
 };
 
@@ -46,13 +51,11 @@ export default function AdminReviewsClient() {
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
 
-  async function load() {
+  async function load(force = false) {
     setLoading(true);
     setError('');
     try {
-      const r = await fetch('/api/admin/products');
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || 'Gagal memuat daftar produk.');
+      const j = await cachedFetchJson('/api/admin/products', { force });
       setRows(j.products || []);
     } catch (e: any) {
       setError(e.message || 'Gagal memuat produk.');
@@ -81,12 +84,14 @@ export default function AdminReviewsClient() {
     setForm({
       id: p.id,
       categorySlug: p.category_slug,
-      displayMode: p.commercialization_status === 'approved' ? 'commercial' : 'research_showcase',
       titleId: p.title_id || '',
       priceAmount: p.price_amount_idr ? String(p.price_amount_idr) : '',
       priceUnit: p.price_unit || '',
       descriptionId: p.description_id || '',
+      ownerName: p.owner_name || '',
+      ownerWhatsapp: p.owner_whatsapp || '',
       marketplaceShopee: p.shopee_url || '',
+      marketplaceTokopedia: p.tokopedia_url || '',
       imageUrl: p.image_url || '/images/aksara/complete-feed.jpg',
     });
     setShowForm(true);
@@ -97,6 +102,7 @@ export default function AdminReviewsClient() {
   const handleProductPatched = useCallback(
     (id: string, patch: Record<string, any>, toastMessage: string) => {
       setRows((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+      invalidateClientCache('/api/admin/products');
       setError('');
       setMessage(toastMessage);
     },
@@ -126,8 +132,10 @@ export default function AdminReviewsClient() {
         priceAmount: form.priceAmount ? Number(form.priceAmount) : null,
         priceUnit: form.priceUnit || null,
         priceType: form.priceAmount ? 'fixed' : 'contact_for_quote',
-        displayMode: form.displayMode,
-        marketplaceShopee: form.marketplaceShopee || '',
+        ownerName: form.ownerName.trim() || undefined,
+        ownerWhatsapp: form.ownerWhatsapp.trim() || '',
+        marketplaceShopee: form.marketplaceShopee.trim() || '',
+        marketplaceTokopedia: form.marketplaceTokopedia.trim() || '',
         mediaUrls: form.imageUrl ? [form.imageUrl] : [],
       };
       const url = form.id ? `/api/products/${form.id}` : '/api/products';
@@ -144,7 +152,8 @@ export default function AdminReviewsClient() {
       }
       setMessage(form.id ? 'Produk berhasil diperbarui dan ditayangkan.' : 'Produk baru berhasil ditambahkan dan tayang.');
       setShowForm(false);
-      await load();
+      invalidateClientCache('/api/admin/products');
+      await load(true);
     } catch {
       setError('Terjadi kesalahan jaringan saat menyimpan produk.');
     } finally {
@@ -163,6 +172,7 @@ export default function AdminReviewsClient() {
       const removedId = deleteTarget.id;
       const removedTitle = deleteTarget.title;
       setRows((prev) => prev.filter((item) => item.id !== removedId));
+      invalidateClientCache('/api/admin/products');
       setMessage(`Produk "${removedTitle}" berhasil dihapus.`);
       setDeleteTarget(null);
     } catch (e: any) {
@@ -184,7 +194,7 @@ export default function AdminReviewsClient() {
             <Plus size={15} /> Tambah Ternak Sapi
           </Link>
         </div>
-        <button type="button" onClick={load} className="btn btn-outline !min-h-[38px] !py-1 !px-3 text-xs">
+        <button type="button" onClick={() => load(true)} className="btn btn-outline !min-h-[38px] !py-1 !px-3 text-xs">
           <RefreshCw size={14} /> Muat Ulang
         </button>
       </div>
@@ -205,7 +215,7 @@ export default function AdminReviewsClient() {
                 {form.id ? 'Edit Produk Admin (Non-Sapi)' : 'Tambah Produk Admin (Pakan, Tali Medis & Inseminator)'}
               </h2>
               <p className="text-xs text-muted mt-1">
-                Perubahan langsung tayang di katalog publik. Tombol Konsultasi WA Admin terhubung otomatis.
+                Perubahan langsung tayang di katalog publik. Tautan marketplace dan kontak WhatsApp bersifat opsional.
               </p>
             </div>
             <button
@@ -234,17 +244,13 @@ export default function AdminReviewsClient() {
             </div>
 
             <div className="field">
-              <label className="label">Status Penayangan *</label>
-              <select
+              <label className="label">URL Foto Produk</label>
+              <input
                 className="input"
-                value={form.displayMode}
-                onChange={(e) =>
-                  setForm((s) => ({ ...s, displayMode: e.target.value as NonCattleForm['displayMode'] }))
-                }
-              >
-                <option value="commercial">Tersedia / Komersial</option>
-                <option value="research_showcase">Showcase Riset</option>
-              </select>
+                value={form.imageUrl}
+                onChange={(e) => setForm((s) => ({ ...s, imageUrl: e.target.value }))}
+                placeholder="/images/aksara/complete-feed.jpg"
+              />
             </div>
 
             <div className="field sm:col-span-2">
@@ -293,23 +299,44 @@ export default function AdminReviewsClient() {
             </div>
 
             <div className="field">
-              <label className="label">Tautan Shopee / Tokopedia (Opsional, HTTPS)</label>
+              <label className="label">Nama Kontak Penanggung Jawab (Opsional)</label>
+              <input
+                className="input"
+                value={form.ownerName}
+                onChange={(e) => setForm((s) => ({ ...s, ownerName: e.target.value }))}
+                placeholder="Contoh: Tim Aksara FKH UGM"
+              />
+            </div>
+
+            <div className="field">
+              <label className="label">Nomor WhatsApp Kontak (Opsional, +62)</label>
+              <input
+                className="input"
+                value={form.ownerWhatsapp}
+                onChange={(e) => setForm((s) => ({ ...s, ownerWhatsapp: e.target.value }))}
+                placeholder="+628..."
+              />
+            </div>
+
+            <div className="field">
+              <label className="label">Tautan Shopee (Opsional, HTTPS)</label>
               <input
                 className="input"
                 type="url"
                 value={form.marketplaceShopee}
                 onChange={(e) => setForm((s) => ({ ...s, marketplaceShopee: e.target.value }))}
-                placeholder="https://shopee.co.id/..."
+                placeholder="https://shopee.co.id/... (kosongkan jika tidak ada)"
               />
             </div>
 
             <div className="field">
-              <label className="label">URL Foto Produk</label>
+              <label className="label">Tautan Tokopedia (Opsional, HTTPS)</label>
               <input
                 className="input"
-                value={form.imageUrl}
-                onChange={(e) => setForm((s) => ({ ...s, imageUrl: e.target.value }))}
-                placeholder="/images/aksara/complete-feed.jpg"
+                type="url"
+                value={form.marketplaceTokopedia}
+                onChange={(e) => setForm((s) => ({ ...s, marketplaceTokopedia: e.target.value }))}
+                placeholder="https://tokopedia.com/... (kosongkan jika tidak ada)"
               />
             </div>
           </div>

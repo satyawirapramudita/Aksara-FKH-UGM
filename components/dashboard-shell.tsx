@@ -14,6 +14,7 @@ import {
   FileText,
   ShieldCheck,
   Newspaper,
+  Images,
 } from 'lucide-react';
 import LogoutButton from './logout-button';
 
@@ -63,6 +64,7 @@ export default function DashboardShell({
         ...ADMIN_BASE_LINKS.slice(0, 3),
         { href: '/admin/activities', label: 'Kelola Kegiatan', short: 'Kegiatan', Icon: Newspaper },
         { href: '/admin/cms', label: 'CMS Visibilitas', short: 'CMS', Icon: FileText },
+        { href: '/admin/images', label: 'Kelola Gambar', short: 'Gambar', Icon: Images },
         ...ADMIN_BASE_LINKS.slice(3),
       ]
     : [...ADMIN_BASE_LINKS];

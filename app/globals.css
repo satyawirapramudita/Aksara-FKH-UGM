@@ -15,10 +15,10 @@
 
 @keyframes aksara-shimmer {
   0% {
-    background-position: -200% 0;
+    transform: translateX(-100%);
   }
   100% {
-    background-position: 200% 0;
+    transform: translateX(100%);
   }
 }
 
@@ -50,10 +50,26 @@
     @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8;
   }
 
+  /* GPU compositor-only shimmer (animates transform instead of background-position) */
   .skeleton-shimmer {
-    background: linear-gradient(90deg, #ecefe9 25%, #f6f8f4 50%, #ecefe9 75%);
-    background-size: 200% 100%;
+    position: relative;
+    overflow: hidden;
+    background-color: #ecefe9;
+  }
+
+  .skeleton-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      rgba(246, 248, 244, 0) 0%,
+      rgba(246, 248, 244, 0.78) 50%,
+      rgba(246, 248, 244, 0) 100%
+    );
     animation: aksara-shimmer 1.35s ease-in-out infinite;
+    will-change: transform;
   }
 
   /* Typography */

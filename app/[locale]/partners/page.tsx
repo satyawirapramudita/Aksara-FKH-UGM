@@ -1,11 +1,13 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import { isCmsPageVisible } from '@/lib/queries';
+import { getSiteImages } from '@/lib/site-images';
 import { ArrowRight, MapPin, Users, CalendarDays, Building2, ExternalLink } from 'lucide-react';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 /**
  * Public Kolaborator page — 1:1 with Figma "Public / Kolaborator" (Desktop & Mobile).
@@ -18,6 +20,7 @@ export const dynamic = 'force-dynamic';
 export default async function Partners({ params }: { params: Promise<{ locale: string }> }) {
   if (!isCmsPageVisible('partners')) notFound();
   const { locale } = await params;
+  const siteImg = getSiteImages();
 
   const collaborators = [
     {
@@ -31,7 +34,7 @@ export default async function Partners({ params }: { params: Promise<{ locale: s
       p2: 'Bersama tim Aksara Peduli FKH UGM, kelompok ini melaksanakan pengobatan masal sapi, pemeriksaan dini & kebuntingan, pencatatan riwayat ternak, serta pemasaran digital produk pedet.',
       cta: 'Lihat Produk Sedyo Makmur',
       mapsUrl: 'https://maps.app.goo.gl/iKLAETP3N8XUjnfo7',
-      img: '/images/aksara/sedyo-makmur.jpg',
+      img: siteImg['partners.sedyoMakmur'],
       alt: 'Anggota Kelompok Ternak Sedyo Makmur bersama tim Aksara Peduli FKH UGM',
       reverse: false,
       softBg: false,
@@ -61,7 +64,7 @@ export default async function Partners({ params }: { params: Promise<{ locale: s
       p2: 'Kolaborasi bersama FKH UGM mencakup pelatihan formulasi pakan complete feed, evaluasi pertambahan bobot badan, penguatan administrasi kelompok, hingga penerapan alat deteksi estrus dini.',
       cta: 'Lihat Produk Sedyo Manunggal',
       mapsUrl: 'https://maps.app.goo.gl/GTEtu3hQAQMfJezC8',
-      img: '/images/aksara/sedyo-manunggal.jpg',
+      img: siteImg['partners.sedyoManunggal'],
       alt: 'Anggota Kelompok Ternak Sedyo Manunggal di kandang Padukuhan Nglengsi Kulon',
       reverse: true,
       softBg: true,
@@ -89,10 +92,13 @@ export default async function Partners({ params }: { params: Promise<{ locale: s
         {/* 1. HERO BANNER (DARK OVERLAY WITH REAL AKSARA PHOTO) */}
         <section className="relative overflow-hidden bg-forest-900 text-white">
           <div className="relative min-h-[300px] sm:min-h-[340px] flex items-center">
-            <img
-              src="/images/aksara/hero-aksara.jpg"
+            <Image
+              src={siteImg['partners.hero']}
               alt="Kelompok Ternak Mitra di Kalurahan Banyurejo"
-              className="absolute inset-0 w-full h-full object-cover"
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-forest-950/90 via-forest-900/75 to-forest-900/50" />
             <div className="container-page relative z-10 py-14 sm:py-16">
@@ -119,13 +125,13 @@ export default async function Partners({ params }: { params: Promise<{ locale: s
                   <h2 className="h2 text-forest-900">{c.name}</h2>
 
                   {/* Mobile-only photo directly below collaborator name */}
-                  <div className="lg:hidden rounded-2xl overflow-hidden border border-line shadow-sm bg-ivory">
-                    <img
+                  <div className="lg:hidden relative aspect-[16/10] rounded-2xl overflow-hidden border border-line shadow-sm bg-ivory">
+                    <Image
                       src={c.img}
                       alt={c.alt}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full aspect-[16/10] object-cover"
+                      fill
+                      sizes="100vw"
+                      className="object-cover"
                     />
                   </div>
 
@@ -160,13 +166,13 @@ export default async function Partners({ params }: { params: Promise<{ locale: s
 
                 {/* Desktop Photo Column */}
                 <div className={`hidden lg:block lg:col-span-6 ${c.reverse ? 'lg:order-1' : 'lg:order-2'}`}>
-                  <div className="rounded-2xl overflow-hidden border border-line shadow-sm bg-ivory">
-                    <img
+                  <div className="relative aspect-[16/10] rounded-2xl overflow-hidden border border-line shadow-sm bg-ivory">
+                    <Image
                       src={c.img}
                       alt={c.alt}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full aspect-[16/10] object-cover"
+                      fill
+                      sizes="50vw"
+                      className="object-cover"
                     />
                   </div>
                 </div>

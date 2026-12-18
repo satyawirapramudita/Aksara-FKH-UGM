@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth';
 import { getDb, audit } from '@/lib/db';
 import { publicProducts } from '@/lib/queries';
+import { revalidatePublicCatalog } from '@/lib/revalidate';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import {
@@ -185,18 +186,10 @@ export async function POST(req: NextRequest) {
     const moderationStatus = directPublish ? 'published' : 'pending_review';
     const publicVisibility = directPublish ? 1 : 0;
     const revisionStatus = directPublish ? 'approved' : 'pending_review';
-    const commercializationStatus = isLivestock
-      ? 'not_applicable'
-      : d.displayMode === 'research_showcase'
-      ? 'pending_approval'
-      : d.displayMode === 'commercial'
-      ? 'approved'
-      : category.commercialization_required
-      ? 'pending_approval'
-      : 'not_applicable';
+    const commercializationStatus = 'not_applicable';
 
     let ownerId: string | null = null;
-    if (isLivestock) {
+    if (isLivestock || (resolvedOwnerName && resolvedOwnerWhatsapp)) {
       ownerId = randomUUID();
       db.prepare(
         `INSERT INTO owner_profiles (
@@ -286,6 +279,7 @@ export async function POST(req: NextRequest) {
       contactPersonMode: d.contactPersonMode,
       contactSellerId: resolvedContactSellerId,
     });
+    revalidatePublicCatalog();
 
     return NextResponse.json({ ok: true, productId, revisionId, status: moderationStatus }, { status: 201 });
   } catch (e: any) {

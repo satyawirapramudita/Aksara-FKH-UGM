@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireRole } from '@/lib/auth';
 import { getDb, audit } from '@/lib/db';
+import { revalidatePublicCatalog } from '@/lib/revalidate';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import {
@@ -203,18 +204,33 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         id
       );
     } else {
-      const commercializationStatus =
-        d.displayMode === 'research_showcase'
-          ? 'pending_approval'
-          : d.displayMode === 'commercial'
-          ? 'approved'
-          : row.commercialization_status;
+      if (resolvedOwnerName && resolvedOwnerWhatsapp) {
+        if (row.owner_profile_id) {
+          db.prepare(
+            `UPDATE owner_profiles
+             SET display_name=?, whatsapp_number=?,
+                 consent_status='granted', verification_status='verified', updated_at=CURRENT_TIMESTAMP
+             WHERE id=?`
+          ).run(resolvedOwnerName, resolvedOwnerWhatsapp, row.owner_profile_id);
+        } else {
+          const newOwnerId = randomUUID();
+          db.prepare(
+            `INSERT INTO owner_profiles (
+               id, display_name, partner_group_id, whatsapp_number,
+               consent_status, verification_status, contact_seller_id, created_by
+             ) VALUES (?, ?, ?, ?, 'granted', 'verified', NULL, ?)`
+          ).run(newOwnerId, resolvedOwnerName, d.partnerGroupId, resolvedOwnerWhatsapp, user.id);
+          db.prepare(`UPDATE products SET owner_profile_id=? WHERE id=?`).run(newOwnerId, id);
+        }
+      } else if (row.owner_profile_id) {
+        db.prepare(`UPDATE products SET owner_profile_id=NULL WHERE id=?`).run(id);
+      }
 
       db.prepare(
         `UPDATE products
          SET category_id=?, title_id=?, description_id=?,
              price_amount_idr=?, price_unit=?, price_type=?,
-             commercialization_status=?, net_weight_kg=?,
+             net_weight_kg=?,
              ingredients_public=?, nutrition_highlights_public=?,
              target_livestock=?, feeding_instructions_public=?, storage_instructions_public=?,
              moderation_status='published', public_visibility=1, updated_at=CURRENT_TIMESTAMP
@@ -226,7 +242,6 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         d.priceAmount ?? null,
         d.priceUnit || null,
         d.priceType,
-        commercializationStatus,
         d.netWeightKg ?? null,
         d.ingredients || null,
         d.nutrition || null,
@@ -263,6 +278,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     ).run(revisionId, id, user.id, revNo, JSON.stringify(d));
 
     audit(user.id, 'product.updated_direct', 'product', id, { revisionId, revisionNo: revNo });
+    revalidatePublicCatalog();
     return NextResponse.json({ ok: true, productId: id, revisionId, status: 'published' });
   } catch (e: any) {
     return NextResponse.json({ error: e?.issues?.[0]?.message || 'Gagal memperbarui produk.' }, { status: 400 });
@@ -300,6 +316,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     })();
 
     audit(user.id, 'product.deleted', 'product', id, { title: row.title_id });
+    revalidatePublicCatalog();
     return NextResponse.json({ ok: true, id });
   } catch {
     return NextResponse.json({ error: 'Gagal menghapus produk.' }, { status: 500 });

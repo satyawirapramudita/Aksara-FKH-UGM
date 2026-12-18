@@ -153,9 +153,9 @@ export default async function ProductDetail({
                   <div className="text-2xl text-forest-900 font-extrabold mt-3">
                     {p.isDemo
                       ? 'Data demonstrasi'
-                      : isResearchShowcase
-                      ? 'Showcase Riset'
-                      : `${formatCurrency(p.priceAmount, 'id')}${p.priceUnit ? ` ${p.priceUnit}` : ''}`}
+                      : p.priceAmount
+                      ? `${formatCurrency(p.priceAmount, 'id')}${p.priceUnit ? ` ${p.priceUnit}` : ''}`
+                      : 'Hubungi untuk informasi harga'}
                   </div>
                   {isCattle && (
                     <p className="text-xs text-muted mt-1">
@@ -180,7 +180,7 @@ export default async function ProductDetail({
                   </div>
                 )}
 
-                {isCattle && (
+                {(isCattle || p.owner?.name) && (
                   <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-4 space-y-1">
                     <div className="text-[10px] font-extrabold tracking-wider uppercase text-forest-900">
                       Kontak Penanggung Jawab
@@ -189,7 +189,7 @@ export default async function ProductDetail({
                       {p.owner?.name || p.groupName}
                     </div>
                     <div className="text-xs text-muted">
-                      {p.groupName} • {p.groupLocation}
+                      {isCattle ? `${p.groupName} • ${p.groupLocation}` : 'Aksara Peduli • FKH UGM'}
                     </div>
                   </div>
                 )}
@@ -215,7 +215,7 @@ export default async function ProductDetail({
                     )
                   ) : (
                     <>
-                      {!isResearchShowcase && links.length > 0 ? (
+                      {links.length > 0 &&
                         links.map((l) => (
                           <OutboundLink
                             key={l.channel}
@@ -227,17 +227,15 @@ export default async function ProductDetail({
                           >
                             Beli di {l.channel === 'shopee' ? 'Shopee' : 'Tokopedia'}
                           </OutboundLink>
-                        ))
-                      ) : (
-                        <button className="btn btn-outline w-full btn-disabled" disabled>
-                          {isResearchShowcase
-                            ? 'Showcase Riset — Komersialisasi menunggu persetujuan FKH UGM'
-                            : 'Tautan marketplace belum dikonfigurasi'}
-                        </button>
+                        ))}
+                      {p.owner?.verified && !p.isDemo && (
+                        <a
+                          className={`btn w-full ${links.length > 0 ? 'btn-outline' : 'btn-primary'}`}
+                          href={`/api/outbound/owner/${p.id}`}
+                        >
+                          Hubungi via WhatsApp <ExternalLink size={16} />
+                        </a>
                       )}
-                      <Link href={`/${locale}/partners`} className="btn btn-outline w-full text-center">
-                        Konsultasi Produk via Admin FKH UGM
-                      </Link>
                     </>
                   )}
                 </div>
