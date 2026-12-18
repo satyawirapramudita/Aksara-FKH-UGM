@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireRole } from '@/lib/auth';
 import { audit, getDb } from '@/lib/db';
+import { revalidatePublicCatalog } from '@/lib/revalidate';
 
 const ALLOWED_INNOVATION_SLUGS = new Set([
   'complete-feed',
@@ -70,6 +71,7 @@ export async function PATCH(
       id,
       { categorySlug: product.category_slug, publicVisibility: nextVisibility }
     );
+    revalidatePublicCatalog();
 
     return NextResponse.json({
       ok: true,

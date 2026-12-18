@@ -1,0 +1,22 @@
+{
+  "home.hero": "/images/aksara/hero-aksara.jpg",
+  "home.collabBg": "/images/aksara/hero-aksara.jpg",
+  "home.collabSedyoMakmur": "/images/aksara/sedyo-makmur.jpg",
+  "home.collabSedyoManunggal": "/images/aksara/sedyo-manunggal.jpg",
+  "home.featuredPedet": "/images/aksara/pedet-sapi.jpg",
+  "home.featuredFeed": "/images/aksara/complete-feed.jpg",
+  "home.featuredTali": "/images/aksara/tali-medis.jpg",
+  "home.featuredInseminator": "/images/aksara/inseminator.jpg",
+  "home.activityGallery1": "/images/aksara/pedet-sapi.jpg",
+  "home.activityGallery2": "/images/aksara/complete-feed.jpg",
+  "home.activityGallery3": "/images/aksara/inseminator.jpg",
+  "home.activityGallery4": "/images/aksara/tali-medis.jpg",
+  "home.activityGallery5": "/images/aksara/kegiatan-sosialisasi.jpg",
+  "home.activityGallery6": "/images/aksara/kegiatan-usg.jpg",
+  "partners.hero": "/images/aksara/hero-aksara.jpg",
+  "partners.sedyoMakmur": "/images/aksara/sedyo-makmur.jpg",
+  "partners.sedyoManunggal": "/images/aksara/sedyo-manunggal.jpg",
+  "activities.hero": "/images/aksara/sedyo-makmur.jpg",
+  "activities.fallback": "/images/aksara/hero-aksara.jpg",
+  "products.fallback": "/images/aksara/pedet-sapi.jpg"
+}

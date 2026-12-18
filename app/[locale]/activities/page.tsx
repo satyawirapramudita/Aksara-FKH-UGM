@@ -1,12 +1,14 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import { getDb } from '@/lib/db';
 import { isCmsPageVisible } from '@/lib/queries';
+import { getSiteImages } from '@/lib/site-images';
 import { CalendarDays, ArrowRight } from 'lucide-react';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 /**
  * Public Activities (Kegiatan) page — 1:1 with Figma "Public / Kegiatan" (103:286 & MP3).
@@ -18,6 +20,7 @@ export const dynamic = 'force-dynamic';
 export default async function Activities({ params }: { params: Promise<{ locale: string }> }) {
   if (!isCmsPageVisible('activities')) notFound();
   const { locale } = await params;
+  const siteImg = getSiteImages();
   const activities = getDb()
     .prepare(
       `SELECT a.*, g.name_id AS group_name_id
@@ -35,10 +38,13 @@ export default async function Activities({ params }: { params: Promise<{ locale:
         {/* 1. HERO BANNER (MATCHES FIGMA PUBLIC / KEGIATAN) */}
         <section className="relative overflow-hidden bg-forest-900 text-white">
           <div className="relative min-h-[280px] sm:min-h-[320px] flex items-center">
-            <img
-              src="/images/aksara/sedyo-makmur.jpg"
+            <Image
+              src={siteImg['activities.hero']}
               alt="Dokumentasi Kegiatan Lapangan Aksara Peduli FKH UGM"
-              className="absolute inset-0 w-full h-full object-cover"
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-forest-950/90 via-forest-900/75 to-forest-900/50" />
             <div className="container-page relative z-10 py-14 sm:py-16">
@@ -73,14 +79,14 @@ export default async function Activities({ params }: { params: Promise<{ locale:
                   >
                     <Link
                       href={`/id/activities/${a.slug}`}
-                      className="md:col-span-5 lg:col-span-4 block bg-ivory"
+                      className="md:col-span-5 lg:col-span-4 relative block aspect-[16/10] md:aspect-auto md:min-h-[220px] bg-ivory"
                     >
-                      <img
-                        src={a.image_url || '/images/aksara/hero-aksara.jpg'}
+                      <Image
+                        src={a.image_url || siteImg['activities.fallback']}
                         alt={a.title_id}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full aspect-[16/10] md:aspect-auto md:min-h-[220px] object-cover"
+                        fill
+                        sizes="(max-width: 768px) 100vw, 35vw"
+                        className="object-cover"
                       />
                     </Link>
                     <div className="md:col-span-7 lg:col-span-8 p-5 sm:p-7 flex flex-col justify-between gap-4">

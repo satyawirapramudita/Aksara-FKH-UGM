@@ -34,10 +34,13 @@ export default async function Catalog({
     maxAge?: string;
     minWeight?: string;
     maxWeight?: string;
+    page?: string;
   }>;
 }) {
   const { locale } = await params;
   const sp = await searchParams;
+  const PAGE_SIZE = 12;
+  const currentPage = Math.max(1, Number(sp.page || 1) || 1);
 
   const products = publicProducts({
     q: sp.q,
@@ -88,8 +91,29 @@ export default async function Catalog({
   );
 
   const isAllCategories = !sp.category;
+  const totalPages = Math.max(1, Math.ceil(products.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pagedProducts = isAllCategories
+    ? products
+    : products.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const nonCattleProducts = isAllCategories ? products.filter((p) => !isSellerLivestockCategory(p.category)) : [];
   const cattleProducts = isAllCategories ? products.filter((p) => isSellerLivestockCategory(p.category)) : [];
+
+  function buildPageHref(nextPage: number) {
+    const qs = new URLSearchParams();
+    if (sp.q) qs.set('q', sp.q);
+    if (sp.category) qs.set('category', sp.category);
+    if (sp.group) qs.set('group', sp.group);
+    if (sp.availability) qs.set('availability', sp.availability);
+    if (sp.sex) qs.set('sex', sp.sex);
+    if (sp.minAge) qs.set('minAge', sp.minAge);
+    if (sp.maxAge) qs.set('maxAge', sp.maxAge);
+    if (sp.minWeight) qs.set('minWeight', sp.minWeight);
+    if (sp.maxWeight) qs.set('maxWeight', sp.maxWeight);
+    if (nextPage > 1) qs.set('page', String(nextPage));
+    const str = qs.toString();
+    return str ? `/${locale}/products?${str}` : `/${locale}/products`;
+  }
 
   return (
     <>
@@ -309,10 +333,40 @@ export default async function Catalog({
                   )}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
-                  {products.map((p) => (
-                    <ProductCard key={p.id} p={p} locale={locale} />
-                  ))}
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+                    {pagedProducts.map((p) => (
+                      <ProductCard key={p.id} p={p} locale={locale} />
+                    ))}
+                  </div>
+                  {totalPages > 1 && (
+                    <nav
+                      aria-label="Navigasi halaman produk"
+                      className="flex items-center justify-between pt-4 border-t border-line"
+                    >
+                      <Link
+                        href={buildPageHref(Math.max(1, safePage - 1))}
+                        aria-disabled={safePage <= 1}
+                        className={`btn btn-outline !min-h-[38px] !py-1.5 !px-4 text-xs ${
+                          safePage <= 1 ? 'pointer-events-none opacity-45' : ''
+                        }`}
+                      >
+                        ← Sebelumnya
+                      </Link>
+                      <span className="text-xs font-bold text-muted">
+                        Halaman {safePage} dari {totalPages}
+                      </span>
+                      <Link
+                        href={buildPageHref(Math.min(totalPages, safePage + 1))}
+                        aria-disabled={safePage >= totalPages}
+                        className={`btn btn-outline !min-h-[38px] !py-1.5 !px-4 text-xs ${
+                          safePage >= totalPages ? 'pointer-events-none opacity-45' : ''
+                        }`}
+                      >
+                        Berikutnya →
+                      </Link>
+                    </nav>
+                  )}
                 </div>
               )}
                 </CatalogResultsShell>

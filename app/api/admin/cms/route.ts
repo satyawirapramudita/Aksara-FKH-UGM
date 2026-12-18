@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireRole } from '@/lib/auth';
 import { getDb, audit } from '@/lib/db';
 import { ensureMainCmsPages } from '@/lib/queries';
+import { revalidatePublicCms } from '@/lib/revalidate';
 
 const MAIN_PAGE_KEYS = ['home', 'partners', 'activities', 'products'] as const;
 
@@ -81,6 +82,7 @@ export async function PATCH(req: NextRequest) {
     ).run(d.isVisible ? 1 : 0, u.id, d.pageKey);
 
     audit(u.id, 'cms.visibility_toggled', 'cms_page', d.pageKey, { isVisible: d.isVisible });
+    revalidatePublicCms();
     return NextResponse.json({ ok: true, pageKey: d.pageKey, isVisible: d.isVisible });
   } catch (e: any) {
     return NextResponse.json(

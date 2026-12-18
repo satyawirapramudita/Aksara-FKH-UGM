@@ -131,12 +131,11 @@ export function publicProducts(filters: PublicProductFilters = {}) {
       r.owner_name && r.owner_verification === 'verified'
         ? { name: r.owner_name, barnPatch: r.owner_barn_patch, verified: true }
         : null,
-    marketplaceLinks:
-      !r.is_demo && (r.category_slug === 'complete-feed' || r.commercialization_status === 'approved')
-        ? db
-            .prepare(`SELECT channel, destination_url AS url FROM marketplace_links WHERE product_id=? AND is_active=1`)
-            .all(r.id)
-        : [],
+    marketplaceLinks: !r.is_demo
+      ? db
+          .prepare(`SELECT channel, destination_url AS url FROM marketplace_links WHERE product_id=? AND is_active=1`)
+          .all(r.id)
+      : [],
     createdAt: r.created_at,
   }));
 }

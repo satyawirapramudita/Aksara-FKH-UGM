@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, FormEvent } from 'react';
 import { RefreshCw, Pencil, ShieldAlert, ShieldCheck, X, CheckCircle2, Search, UserPlus, Trash2, Eye, EyeOff } from 'lucide-react';
+import { cachedFetchJson, invalidateClientCache } from '@/lib/client-cache';
 
 type SellerRow = {
   id: string;
@@ -96,21 +97,17 @@ export default function AdminSellersClient({ isSuperAdmin = false }: { isSuperAd
     newPassword: '',
   });
 
-  async function load() {
+  async function load(force = false) {
     setLoading(true);
     setError('');
     try {
-      const r = await fetch('/api/admin/sellers');
-      const jr = await r.json();
-      if (!r.ok) throw new Error(jr.error || 'Gagal memuat daftar penjual.');
+      const [jr, jra] = await Promise.all([
+        cachedFetchJson('/api/admin/sellers', { force }),
+        isSuperAdmin ? cachedFetchJson('/api/admin/admins', { force }) : Promise.resolve(null),
+      ]);
       setRows(jr.sellers || []);
-
-      if (isSuperAdmin) {
-        const ra = await fetch('/api/admin/admins');
-        const jra = await ra.json();
-        if (ra.ok) {
-          setAdminRows(jra.admins || []);
-        }
+      if (jra) {
+        setAdminRows(jra.admins || []);
       }
     } catch (e: any) {
       setError(e.message || 'Gagal memuat data.');
@@ -224,7 +221,8 @@ export default function AdminSellersClient({ isSuperAdmin = false }: { isSuperAd
       setMessage(j.message || `Akun penjual "${createForm.displayName}" berhasil ditambahkan.`);
       setCreating(false);
       setCreateForm(EMPTY_CREATE_FORM);
-      await load();
+      invalidateClientCache('/api/admin/sellers');
+      await load(true);
     } catch {
       setError('Terjadi kesalahan jaringan saat menambahkan akun penjual.');
     } finally {
@@ -276,7 +274,8 @@ export default function AdminSellersClient({ isSuperAdmin = false }: { isSuperAd
         `Akun "${form.displayName}" berhasil diperbarui.${extras.length ? ` (${extras.join(', ')})` : ''}`
       );
       setEditing(null);
-      await load();
+      invalidateClientCache('/api/admin/sellers');
+      await load(true);
     } finally {
       setSaving(false);
     }
@@ -297,6 +296,7 @@ export default function AdminSellersClient({ isSuperAdmin = false }: { isSuperAd
       const removedId = deleteTarget.id;
       const removedName = deleteTarget.display_name;
       setRows((prev) => prev.filter((item) => item.id !== removedId));
+      invalidateClientCache('/api/admin/sellers');
       setDeleteTarget(null);
       if (editing?.id === removedId) setEditing(null);
       setMessage(j.message || `Akun penjual "${removedName}" berhasil dihapus.`);
@@ -353,7 +353,7 @@ export default function AdminSellersClient({ isSuperAdmin = false }: { isSuperAd
               <ShieldCheck size={15} /> Tambah Admin
             </button>
           )}
-          <button type="button" onClick={load} className="btn btn-outline !min-h-9 !py-1 !px-3">
+          <button type="button" onClick={() => load(true)} className="btn btn-outline !min-h-9 !py-1 !px-3">
             <RefreshCw size={15} /> Muat ulang
           </button>
         </div>

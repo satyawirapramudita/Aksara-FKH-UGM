@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireRole } from '@/lib/auth';
 import { getDb, audit } from '@/lib/db';
 import { activitySchema } from '@/lib/activity-schema';
+import { revalidatePublicActivities } from '@/lib/revalidate';
 
 const visibilitySchema = z.object({
   isPublished: z.boolean(),
@@ -65,6 +66,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     );
 
     audit(user.id, 'activity.updated', 'activity', id, { titleId: d.titleId, isPublished: d.isPublished });
+    revalidatePublicActivities();
     return NextResponse.json({ ok: true, id });
   } catch (err: any) {
     if (err?.issues?.[0]?.message) {
@@ -106,6 +108,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       titleId: existing.title_id,
       isPublished,
     });
+    revalidatePublicActivities();
 
     return NextResponse.json({ ok: true, id, is_published: nextVal });
   } catch (err: any) {
@@ -140,6 +143,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
     db.prepare(`DELETE FROM activities WHERE id=?`).run(id);
     audit(user.id, 'activity.deleted', 'activity', id, { titleId: existing.title_id });
+    revalidatePublicActivities();
     return NextResponse.json({ ok: true, id });
   } catch (err) {
     console.error('[DELETE /api/admin/activities/[id]] Failed to delete activity:', err);

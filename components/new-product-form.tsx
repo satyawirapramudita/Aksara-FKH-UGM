@@ -118,20 +118,24 @@ export default function NewProductForm({
   useEffect(() => {
     if (!pickerOpen) return;
     let active = true;
+    const controller = new AbortController();
     const t = setTimeout(async () => {
       setSearching(true);
       try {
-        const res = await fetch(`/api/seller/contacts?q=${encodeURIComponent(searchQuery.trim())}`);
+        const res = await fetch(`/api/seller/contacts?q=${encodeURIComponent(searchQuery.trim())}`, {
+          signal: controller.signal,
+        });
         const json = await res.json();
         if (active && res.ok) setContacts(json.sellers || []);
       } catch {
-        // handled silently on live search
+        // AbortError or transient network error ignored on live search
       } finally {
         if (active) setSearching(false);
       }
-    }, 200);
+    }, 250);
     return () => {
       active = false;
+      controller.abort();
       clearTimeout(t);
     };
   }, [pickerOpen, searchQuery]);

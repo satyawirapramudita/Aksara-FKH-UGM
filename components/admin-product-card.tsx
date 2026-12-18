@@ -149,14 +149,14 @@ function AdminProductCardInner({
                 ]
                   .filter(Boolean)
                   .join(' • ')
-              : `Dikelola Admin • ${p.commercialization_status === 'approved' ? 'Komersial' : 'Showcase Riset'}`}
+              : p.owner_name
+              ? `Dikelola Admin • Kontak: ${p.owner_name}`
+              : 'Dikelola Admin FKH UGM'}
           </div>
           <div className="font-extrabold text-sm text-forest-900 mt-1.5">
             {p.price_amount_idr
               ? `${formatCurrency(p.price_amount_idr, 'id')}${p.price_unit ? ` ${p.price_unit}` : ''}`
-              : isCattle
-              ? 'Hubungi untuk harga'
-              : 'Showcase Riset'}
+              : 'Hubungi untuk harga'}
           </div>
         </div>
       </div>

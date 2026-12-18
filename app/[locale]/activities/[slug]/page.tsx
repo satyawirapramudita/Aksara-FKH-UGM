@@ -6,7 +6,7 @@ import { getDb } from '@/lib/db';
 import { isCmsPageVisible } from '@/lib/queries';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 /**
  * Dynamic Article Detail template for Kegiatan (/id/activities/[slug]).

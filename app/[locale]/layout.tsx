@@ -4,7 +4,7 @@ import AutoPageView from '@/components/auto-page-view';
 import { PublicVisibilityProvider } from '@/components/public-visibility-context';
 import { getPublicPageVisibility } from '@/lib/queries';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 /**
  * Locale layout — this project is strictly Bahasa Indonesia only (/id).
